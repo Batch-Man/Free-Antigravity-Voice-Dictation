@@ -1002,25 +1002,40 @@ class SettingsAndAboutWindow(Gtk.Window):
         header_bar.get_style_context().add_class("header-bar")
         self.root_box.pack_start(header_bar, False, False, 0)
 
-        # Traffic Lights (Fixed 12x12 circles with macOS hover styling)
-        traffic_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        traffic_box.set_valign(Gtk.Align.CENTER)
-        header_bar.pack_start(traffic_box, False, False, 0)
-
-        for cls, cb in [
-            ("traffic-close", lambda w: self.destroy()),
-            ("traffic-min", lambda w: self.iconify()),
-            ("traffic-max", None)
-        ]:
-            b = Gtk.Button()
-            b.set_size_request(12, 12)
-            b.set_valign(Gtk.Align.CENTER)
-            b.set_halign(Gtk.Align.CENTER)
-            b.get_style_context().add_class("traffic-light")
-            b.get_style_context().add_class(cls)
-            if cb:
+        # Native OS window controls: top-left traffic lights on macOS; top-right buttons on Linux/Windows
+        is_macos = (sys.platform == "darwin")
+        if is_macos:
+            ctrl_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            ctrl_box.set_valign(Gtk.Align.CENTER)
+            header_bar.pack_start(ctrl_box, False, False, 0)
+            for cls, cb in [
+                ("traffic-close", lambda w: self.destroy()),
+                ("traffic-min", lambda w: self.iconify()),
+                ("traffic-max", None)
+            ]:
+                b = Gtk.Button()
+                b.set_size_request(12, 12)
+                b.set_valign(Gtk.Align.CENTER)
+                b.set_halign(Gtk.Align.CENTER)
+                b.get_style_context().add_class("traffic-light")
+                b.get_style_context().add_class(cls)
+                if cb:
+                    b.connect("clicked", cb)
+                ctrl_box.pack_start(b, False, False, 0)
+        else:
+            ctrl_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+            ctrl_box.set_valign(Gtk.Align.CENTER)
+            header_bar.pack_end(ctrl_box, False, False, 0)
+            for sym, cb in [
+                ("−", lambda w: self.iconify()),
+                ("□", lambda w: self.unmaximize() if self.is_maximized() else self.maximize()),
+                ("×", lambda w: self.destroy()),
+            ]:
+                b = Gtk.Button(label=sym)
+                b.set_relief(Gtk.ReliefStyle.NONE)
+                b.set_size_request(28, 24)
                 b.connect("clicked", cb)
-            traffic_box.pack_start(b, False, False, 0)
+                ctrl_box.pack_start(b, False, False, 0)
 
         # App Title
         self.lbl_app_title = Gtk.Label()
@@ -1677,24 +1692,22 @@ class SettingsAndAboutWindow(Gtk.Window):
         self.about_hero_lbl.set_xalign(0.0)
         hero_card.pack_start(self.about_hero_lbl, False, False, 0)
 
-        # 2. Section Header: SYSTEM ARCHITECTURE
-        h_arch = Gtk.Label(label="SYSTEM ARCHITECTURE & REAL-TIME MECHANICS")
+        # 2. Section Header: HOW IT WORKS
+        h_arch = Gtk.Label(label="WHY IT FEELS EASY")
         h_arch.get_style_context().add_class("micro-header")
         h_arch.set_xalign(0.0)
         content.pack_start(h_arch, False, False, 0)
 
-        # Architecture Group Card
         arch_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         arch_card.get_style_context().add_class("history-card")
         content.pack_start(arch_card, False, False, 0)
 
         features = [
-            ("Antigravity CLI STT Orchestration", "Communicates directly with your active 'Antigravity CLI' (agy) terminal session. Simulates hardware F5 key events via pynput XTest to trigger speech dictation without synthetic input filtering."),
-            ("Universal Voice Dictation (Normal)", "[Right Alt] or [Alt + Shift] lets you dictate into any application across your desktop with seamless auto-shielding during window switches and auto-pasting the completed text at the end."),
-            ("Real-Time Direct Streaming Dictation", "[Control + Alt] directly streams recognized words into your active window live under your cursor as you speak. The black shroud automatically fades away so your active window remains fully visible."),
-            ("Zero Toggle-Inversion State Guard", "Directly queries ALSA and PulseAudio process states (arecord verification) before dispatching toggle keystrokes, guaranteeing the recording state never flips out of sync."),
-            ("Dynamic Island HUD Overlay", "Custom Cairo obsidian glass overlay with auto-hugging microphone indicator, breathing red recording dot, live typewriter word streaming, dynamic WPM velocity calculation, and taskbar docking."),
-            ("Safety Watchdog & Clipboard Arming", "Includes a configurable safety watchdog (auto-restores audio if abandoned) and 10-second prompt clipboard arming with automatic restoration of your prior clipboard buffer.")
+            ("Free & light on your PC", "No paid plan and no heavy local AI model. Runs comfortably on everyday hardware."),
+            ("Faster than typing", "Typing averages 40–50 WPM. Talking lets you dump full thoughts at 150–200+ WPM."),
+            ("Works in any app", "Speak freely while glancing anywhere — just leave your cursor in the text box when you finish."),
+            ("Private & local history", "Recent prompts stay strictly on your own computer inside your user config folder."),
+            ("Safe cancel anytime", "Press Escape to stop without pasting; your words stay saved in Recent Prompts.")
         ]
 
         for title, desc in features:
@@ -1724,9 +1737,13 @@ class SettingsAndAboutWindow(Gtk.Window):
         content.pack_start(keys_card, False, False, 0)
 
         shortcuts = [
-            ("Right Alt / Alt + Shift", "Universal Voice Dictation (Normal)", "Dictate into any window with auto-shielding & auto-paste at the end"),
-            ("Control + Alt", "Real-Time Direct Streaming (Live Typing)", "Direct live typing into active window under cursor as you speak"),
-            ("Shift + Control", "Preferences & Prompt Dashboard", "Opens this macOS Sequoia obsidian control center")
+            ("Right Alt / Alt + Shift", "Dictate & Paste", "Start or finish dictation and paste into your active text box"),
+            ("Right Ctrl", "Finish (while listening)", "Stop recording and paste immediately"),
+            ("Ctrl + Alt", "Live Typing", "Stream words straight under your cursor as you speak"),
+            ("Super + Alt / Ctrl + Alt + N", "Quick Note", "Save a short voice note without pasting"),
+            ("Ctrl + Alt + M", "Mute / Unmute", "Toggle mic mute (or just click the HUD)"),
+            ("Escape", "Silent Cancel", "Save text to history without pasting or error popup"),
+            ("Ctrl + Shift + S", "Settings", "Open this preferences & history window")
         ]
 
         for key_combo, name, desc in shortcuts:

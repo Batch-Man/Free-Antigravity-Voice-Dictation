@@ -1,63 +1,53 @@
-# Antigravity Voice Dictation
+# Free Antigravity Voice Dictation
 
 ![Version](https://img.shields.io/badge/version-2.0.0-0ea5e9)
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776ab?logo=python&logoColor=white)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-10b981)
-![Engine](https://img.shields.io/badge/engine-Vte--2.91%20Headless-6366f1)
 ![License](https://img.shields.io/badge/license-MIT-f59e0b)
 
-Fast, lightweight global voice dictation daemon with a floating Dynamic Island HUD.
+A free, lightweight alternative to paid voice dictation tools like Wispr Flow — built for everyday computers that cannot run heavy local AI models.
 
-![Antigravity Voice Dictation Demo](docs/demo.gif)
+![Voice Dictation Demo](docs/demo.gif)
 
-## How It Works
-- Runs `agy` headlessly inside an invisible embedded `Vte-2.91` terminal on Linux (`src/embedded_cli.py`).
-- Sends `F5`, `Escape`, and prompt-clear bytes straight to the PTY over a private `0600` Unix socket.
-- Reads live text directly from the VTE viewport (no workspace switching, no AT-SPI, no focus stealing).
-- Pastes formatted output (`> text`) into your active window using atomic `libXtst`/`libXi` XTest chords (zero stuck `Ctrl`/`Shift`).
-- Auto-detects Linux, macOS, or Windows via `src/platforms/` (headless embedded `Vte-2.91` is Linux-only; macOS/Windows use native adapters).
+## Why Use This?
+- **Talking beats typing:** Most people type around **40–50 WPM** (fast typists peak near **80 WPM**). Speaking easily clears **150–200+ WPM** — in real daily use here, it has logged **2,422 sessions** averaging **201 WPM** (peak **285 WPM**).
+- **100% free & light on hardware:** No monthly subscription, no GPU, and no giant local speech models eating your RAM.
+- **Works in any app:** Talk while writing emails, notes, code, or chats — it pastes cleanly right where you need it.
+- **Instant & out of your way:** Pops up a small floating HUD when you talk, stays on your current screen, and dissolves away when you're done.
 
-## Features & Benefits
-- **Instant start:** `~150-170 ms` trigger-to-connecting (no workspace jump, no screen dimmer flash).
-- **Apple-smooth HUD:** Constant-WPM letter-by-letter drawer typing with micro fade-in, smooth scroll, and gliding cursor.
-- **Multilingual fonts:** Crisp `Ubuntu` for English plus HarfBuzz-shaped Hindi (`Lohit Devanagari`) and Punjabi (`Lohit Gurmukhi`).
-- **Live reactive visuals:** 30 voice-reactive waveform animations (`parec` RMS), 13 sequential elemental capsule themes, and a Thanos-snap shatter close animation.
-- **Startup speed badge:** Shows initiation time (`Xs ±Y%`) beside the `Alt` badge for `10 s`.
-- **Silent Escape:** Saves captured text to local history without pasting or showing an error popup, then shatters closed.
-- **Instant mute & local privacy:** Optimistic `<1 ms` click-to-mute (tight hit-box; outside clicks/scroll pass through) and local-only history (`~/.config/antigravity_voice/recent_prompts.txt`).
-- **Rare branding morph:** Occasionally morphs the top pill (`POWERED BY ANTIGRAVITY` → `CREATED BY Kvc` → `www.batch-man.com`).
+## One Simple Rule
+- You can click anywhere or read other windows while talking.
+- Just make sure your **cursor is inside the text box when you finish**, so the final text pastes into the right spot.
 
-## Hotkeys
-| Shortcut | Action |
+## Keyboard Shortcuts
+| Shortcut | What It Does |
 |---|---|
-| `Right Alt` *(or `Alt + Shift`)* | Start/stop dictation & auto-paste `> text` |
-| `Right Control` *(during listening)* | Stop listening & paste |
-| `Control + Alt` | Live real-time streaming typing |
-| `Super + Alt` *(or `Ctrl + Alt + N`)* | Direct note capture |
-| `Ctrl + Alt + M` | Toggle microphone mute |
-| `Escape` *(during listening)* | Silent save to history + shatter close (no paste) |
-| `Ctrl + Shift + S` | Open Settings & Prompt Dashboard |
-
-## Basic Requirements
-- **OS:** Linux (X11/Xorg; recommended for full headless `Vte-2.91`), macOS, or Windows.
-- **Python:** 3.10+ (`pip install -r requirements.txt`).
-- **CLI:** `agy` installed and authenticated on `PATH` (or `~/.local/bin/agy`).
-- **Linux system packages:**
-  ```bash
-  sudo apt install -y python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-vte-2.91 \
-    xdotool wmctrl xclip pulseaudio-utils fonts-lohit-deva fonts-lohit-guru
-  ```
-- **No visible terminal needed on Linux:** Embedded mode runs `agy` headlessly. Only legacy mode (`"use_embedded_cli": false`) needs a fullscreen `Antigravity CLI` window.
+| `Right Alt` *(or `Alt + Shift`)* | Start or finish dictation (pastes into active text box) |
+| `Right Ctrl` *(while listening)* | Finish listening and paste |
+| `Ctrl + Alt` | Live typing directly under your cursor as you speak |
+| `Super + Alt` *(or `Ctrl + Alt + N`)* | Save a quick voice note |
+| `Ctrl + Alt + M` | Mute / unmute mic (or click the HUD) |
+| `Escape` *(while listening)* | Cancel cleanly — saves to history, pastes nothing |
+| `Ctrl + Shift + S` | Open Settings & Recent Prompts |
 
 ## Quick Install
 ```bash
-git clone <your-github-repo-url> Antigravity_Voice_Dictation
-cd Antigravity_Voice_Dictation
+git clone https://github.com/Batch-Man/Free-Antigravity-Voice-Dictation.git
+cd Free-Antigravity-Voice-Dictation
 cp config/config.example.json config/config.json
 pip install -r requirements.txt
 python3 install.py
 ```
 
-## Notes
-- See [VERSION_LOG.md](VERSION_LOG.md) for the before/after summary and current version (`v2.0.0`).
-- See [requirements.txt](requirements.txt) for per-OS package markers and the AI agent install guide.
+On Linux (Debian / Ubuntu / Linux Mint), install the system packages first:
+```bash
+sudo apt install -y python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-vte-2.91 \
+  xdotool wmctrl xclip pulseaudio-utils
+```
+
+## Under the Hood *(Optional)*
+- **OS auto-detect:** Works across Linux, macOS, and Windows via `src/platforms/`.
+- **Zero window switching on Linux:** Runs `agy` headlessly inside an embedded `Vte-2.91` widget (`~0.15 s` start, auto-applies `agy_args` from config without editing `~/.bashrc`).
+- **Safe input handling:** Uses paired X11 `XTest` calls so `Ctrl`/`Shift` never stay stuck.
+- **Local history:** Keeps your recent prompts strictly on your own machine (`~/.config/antigravity_voice/recent_prompts.txt`).
+- See [VERSION_LOG.md](VERSION_LOG.md) and [requirements.txt](requirements.txt) for details and the AI agent install guide.
