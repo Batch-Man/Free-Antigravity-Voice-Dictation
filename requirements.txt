@@ -1,0 +1,53 @@
+# Antigravity Voice Dictation - Python & System Requirements
+# Automatically installs OS-appropriate packages via pip environment markers.
+#
+# Install:
+#   pip install -r requirements.txt
+#
+# System packages (Linux / Debian / Linux Mint):
+#   sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-vte-2.91 \
+#                    xdotool wmctrl xclip pulseaudio-utils fonts-lohit-deva fonts-lohit-guru
+#   Optional legacy fallback: gir1.2-atspi-2.0 python3-pyatspi
+#
+# Antigravity CLI (`agy`) window requirement:
+#   - Linux (default, embedded Vte-2.91): NO visible terminal window required! `agy` runs
+#     completely headlessly inside an invisible Gtk.OffscreenWindow (auto-launched).
+#   - Legacy Linux fallback (`"use_embedded_cli": false`): requires an open fullscreen
+#     `Antigravity CLI` terminal window on its own workspace (GTK3/VTE ignores synthetic
+#     XSendEvent when minimized or unfocused).
+#   - macOS / Windows: uses OS-specific adapter (native window focus + pynput).
+
+# Cross-platform core
+pynput>=1.7.6
+pyperclip>=1.8.2
+
+# Linux UI, Cairo graphics, and Indic text shaping (typically via apt python3-gi/python3-cairo)
+PyGObject>=3.42.0; sys_platform == "linux"
+pycairo>=1.20.0; sys_platform == "linux"
+
+# Windows window management & audio control
+pywin32>=305; sys_platform == "win32"
+pycaw>=20230407; sys_platform == "win32"
+comtypes>=1.2.0; sys_platform == "win32"
+
+# macOS clipboard / window hooks
+pyobjc-framework-Cocoa>=9.0; sys_platform == "darwin"
+pyobjc-framework-Quartz>=9.0; sys_platform == "darwin"
+
+# =====================================================================
+# AI AGENT INSTALL GUIDE (for any user's coding agent)
+# =====================================================================
+# 1. Detect OS: Linux (X11/Xorg preferred), macOS, or Windows.
+# 2. Verify Python >= 3.10 and `agy` CLI on PATH (or ~/.local/bin/agy).
+#    Note: the daemon automatically passes `agy_args` from config (default:
+#    `["--dangerously-skip-permissions", "--mode", "auto"]`) — it never modifies ~/.bashrc.
+# 3. Install Python packages: `pip install -r requirements.txt`.
+# 4. On Linux (Debian/Ubuntu/Mint), install system packages listed above.
+#    Verify `python3 -c "import gi; gi.require_version('Vte','2.91')"` succeeds.
+#    No visible `Antigravity CLI` terminal window is required in embedded mode.
+# 5. Copy `config/config.example.json` to `~/.config/antigravity_voice/config.json`
+#    (keep `export_to_obsidian: false`, `export_to_desktop: false`, `use_embedded_cli: true`).
+# 6. Run `python3 install.py` (or enable systemd user service on Linux), then
+#    test `python3 src/embedded_cli.py --ping` returns `{"ok": true, "alive": true, "ready": true}`.
+# 7. Use `Right Alt` to start/stop dictation, `Escape` to silently save & shatter close,
+#    and `Ctrl+Shift+S` to open Preferences.

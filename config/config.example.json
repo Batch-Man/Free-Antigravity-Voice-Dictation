@@ -1,0 +1,20 @@
+{
+  "target_mode": "cli",
+  "cli_window_title_regex": "anti[\\s_-]?gravity[\\s_-]?cli",
+  "antigravity_window_class": "antigravity.antigravity",
+  "duck_audio": true,
+  "ducked_volume_percent": 15,
+  "default_normal_volume_percent": 37,
+  "watchdog_timeout_seconds": 200.0,
+  "debounce_right_alt_seconds": 0.35,
+  "enable_wpm_achievement": true,
+  "achievement_duration_seconds": 2.2,
+  "save_recent_prompts": true,
+  "max_saved_prompts": 5,
+  "export_to_obsidian": false,
+  "prompts_file_obsidian": "",
+  "export_to_desktop": false,
+  "prompts_file_desktop": "",
+  "use_embedded_cli": true,
+  "agy_args": ["--dangerously-skip-permissions", "--mode", "auto"]
+}
