@@ -285,6 +285,7 @@ class EmbeddedCliServer:
         self.ready = False
         self.needs_login = False
         self._login_notified = False
+        self._login_since: Optional[float] = None
         self._stop_event = threading.Event()
         self._server_sock: Optional[socket.socket] = None
         self._respawn_attempts = 0
@@ -376,6 +377,7 @@ class EmbeddedCliServer:
         my_gen = self._spawn_gen
         self.ready = False
         self.needs_login = False
+        self._login_since = None
         cwd = os.path.expanduser("~")
         try:
             from config import AGY_ARGS
@@ -434,26 +436,47 @@ class EmbeddedCliServer:
             res = self.term.get_text_range(start_row, 0, end_row, end_col, None)
             txt = res[0] if isinstance(res, tuple) else (res or "")
             low = txt.lower()
-            if txt and self.child_pid and ("not signed in" in low or "select login method" in low):
-                self.ready = False
-                self.needs_login = True
-                if not self._login_notified:
-                    self._login_notified = True
-                    print("[EmbeddedCLI] ACTION REQUIRED: Antigravity CLI (agy) is signed out. Run `agy` in a terminal to sign in.", flush=True)
-                    try:
-                        import shutil, subprocess
-                        if shutil.which("notify-send"):
-                            subprocess.Popen(
-                                ["notify-send", "-u", "critical", "Antigravity Voice", "Run 'agy' in a terminal once to sign in to Google Antigravity CLI."],
-                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
-                            )
-                    except Exception:
-                        pass
-            elif txt and not self.ready and self.child_pid and "for shortcuts" in low:
+            has_ready_ui = bool(
+                txt
+                and self.child_pid
+                and "for shortcuts" in low
+                and any(ln.strip().startswith(">") for ln in low.splitlines())
+            )
+            has_login_screen = bool(
+                txt
+                and self.child_pid
+                and not has_ready_ui
+                and "you are currently not signed in" in low
+                and "select login method" in low
+            )
+            if has_ready_ui:
                 self.ready = True
                 self.needs_login = False
                 self._login_notified = False
+                self._login_since = None
                 self._respawn_attempts = 0
+            elif has_login_screen:
+                now = time.monotonic()
+                if self._login_since is None:
+                    self._login_since = now
+                # Only alert if the real signed-out screen persists >= 4s without the CLI prompt/footer
+                if (now - self._login_since) >= 4.0:
+                    self.ready = False
+                    self.needs_login = True
+                    if not self._login_notified:
+                        self._login_notified = True
+                        print("[EmbeddedCLI] ACTION REQUIRED: Antigravity CLI (agy) is signed out. Run `agy` in a terminal to sign in.", flush=True)
+                        try:
+                            import shutil, subprocess
+                            if shutil.which("notify-send"):
+                                subprocess.Popen(
+                                    ["notify-send", "-u", "critical", "Antigravity Voice", "Run 'agy' in a terminal once to sign in to Google Antigravity CLI."],
+                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+                                )
+                        except Exception:
+                            pass
+            else:
+                self._login_since = None
             return txt
         except Exception as e:
             print(f"[EmbeddedCLI] get_text_range error: {e}", flush=True)

@@ -2,6 +2,9 @@
 
 Date-based versioning (`YYYY-MM-DD.N`) per `Project_Protocol.md`.
 
+## 2026-12-26.4 — Eliminate False Signed-Out Notifications
+- Fixed `EmbeddedCliServer._read_text_gtk()` so it checks for the real CLI input prompt (`>`) + `? for shortcuts` footer first (preventing dictated text containing `"not signed in"` from ever triggering a login alert), matches the exact signed-out screen (`"you are currently not signed in"` AND `"select login method"`), and waits 4s before notifying.
+
 ## 2026-12-26.3 — Auto-Restart Signed-Out Headless `agy`
 - `EmbeddedCliClient.ensure_running()` now automatically restarts `agy` whenever `ping` reports `needs_login: true` and returns `false` instead of falsely logging `ready=True`. After signing in via any terminal, the next `Right Alt` press picks up the new login automatically.
 
