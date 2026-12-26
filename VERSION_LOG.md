@@ -2,6 +2,12 @@
 
 4-part date-based versioning (`YYYY.MM.DD.N`) per `Project_Protocol.md`.
 
+## 2026.12.26.8 — Whole-Dollar Savings, Sessions Card & Click-to-Mute Docs
+- Switched `Money Saved` to whole-dollar billed months (`ceil(days / 30) * monthly_cost`, e.g. 49 days = 2 months = `$30`), with zero duplicated metrics across KPI cards.
+- Gave `Total Sessions` its own KPI card (with invocations/day), added words/day on `Total Words`, and cleaned `Active Span` to show days + start date only.
+- Upgraded `Speed vs Typing` bars with multiplier badges (`3.8×`, `6.3×`) and gradient fills; updated calculator copy to `"Wispr Flow Pro pricing as of December 2026: $15/mo."`
+- Documented **click the HUD to mute/unmute** across `README.md`, About tab, and `batch-man.com` draft `#7872`.
+
 ## 2026.12.26.7 — Stats Scorecard, Achievements & Savings Calculator
 - Added **Stats** tab (`src/settings_gui.py`) with 2×2 KPI scorecard (`Total Words` in `K`/`M`/`G`, `Money Saved`, `Best Speed`, `Active Span`), editable monthly subscription cost calculator (default `$15/mo` Wispr Flow Pro), pace comparison bars (`1.10×` headroom), 8-milestone Achievements grid (`X/8 unlocked`), and `ui-ux-pro-designer` polish pass after critic review.
 - Extended `PromptHistoryManager` (`src/prompt_history.py`) to accumulate `total_words`, keep `best_wpm`, infer real ext4 `started_at` birth date, and never contradict `last_words`.

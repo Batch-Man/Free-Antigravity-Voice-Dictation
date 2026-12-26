@@ -12,6 +12,7 @@ Designed strictly following Apple Human Interface Guidelines:
 import sys
 import os
 import time
+import math
 import subprocess
 import threading
 from typing import Optional
@@ -1406,15 +1407,16 @@ class SettingsAndAboutWindow(Gtk.Window):
             return
         self.config_data["comparison_monthly_cost_usd"] = round(cost, 2)
         days = int(self._last_stats_days)
-        saved = (days / 30.4375) * cost
-        yearly = cost * 12.0
+        months_billed = max(1, math.ceil(days / 30.0))
+        saved = int(round(months_billed * cost))
+        yearly = int(round(cost * 12.0))
+        m_lbl = "1 month billed" if months_billed == 1 else f"{months_billed} months billed"
         if hasattr(self, "lbl_kpi_saved"):
-            self.lbl_kpi_saved.set_text(f"${saved:,.2f}")
+            self.lbl_kpi_saved.set_text(f"${saved:,}")
         if hasattr(self, "lbl_kpi_saved_sub"):
-            dl = "1 day" if days == 1 else f"{days} days"
-            self.lbl_kpi_saved_sub.set_text(f"{dl} vs ${cost:g}/mo")
+            self.lbl_kpi_saved_sub.set_text(m_lbl)
         if hasattr(self, "lbl_yearly_proj"):
-            self.lbl_yearly_proj.set_text(f"On pace to save ${yearly:,.0f}/year")
+            self.lbl_yearly_proj.set_text(f"Saves ${yearly:,}/year")
         if self._cost_save_timer_id:
             GLib.source_remove(self._cost_save_timer_id)
         self._cost_save_timer_id = GLib.timeout_add(350, self._save_cost_debounced)
@@ -1446,7 +1448,7 @@ class SettingsAndAboutWindow(Gtk.Window):
         card.pack_start(l_sub, False, False, 0)
         return card, l_val, l_sub
 
-    def _make_pace_row(self, label: str, wpm: float, max_wpm: float, bar_cls: str, muted: bool = False):
+    def _make_pace_row(self, label: str, wpm: float, max_wpm: float, bar_cls: str, muted: bool = False, note: str = ""):
         row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
         lbl = Gtk.Label(label=label)
         lbl.get_style_context().add_class("pace-label-muted" if muted else "pace-label")
@@ -1459,18 +1461,41 @@ class SettingsAndAboutWindow(Gtk.Window):
         track.set_hexpand(True)
         ratio = max(0.03, min(1.0, float(wpm) / max(1.0, max_wpm)))
         bar = Gtk.DrawingArea()
-        bar.set_size_request(10, 10)
+        bar.set_size_request(12, 12)
         def _draw_bar(w, cr, r=ratio, cls=bar_cls):
             alloc = w.get_allocation()
-            fill_w = max(10.0, alloc.width * r)
-            rad = 5.0
+            fill_w = max(12.0, alloc.width * r)
+            rad = alloc.height / 2.0
             h = alloc.height
+            # Subtle 45 WPM typing baseline marker
+            base_x = alloc.width * (45.0 / max(1.0, max_wpm))
+            if base_x > 2:
+                cr.set_source_rgba(1.0, 1.0, 1.0, 0.22) if self.theme_mode != "light" else cr.set_source_rgba(0.06, 0.09, 0.16, 0.18)
+                cr.set_line_width(1.0)
+                cr.move_to(base_x, 0)
+                cr.line_to(base_x, h)
+                cr.stroke()
+            # Rounded gradient bar
+            pat = cairo.LinearGradient(0, 0, fill_w, 0)
             if cls == "pace-bar-ok":
-                cr.set_source_rgb(0.016, 0.471, 0.341) if self.theme_mode == "light" else cr.set_source_rgb(0.200, 0.922, 0.549)
+                if self.theme_mode == "light":
+                    pat.add_color_stop_rgb(0.0, 0.02, 0.59, 0.41)
+                    pat.add_color_stop_rgb(1.0, 0.016, 0.47, 0.34)
+                else:
+                    pat.add_color_stop_rgb(0.0, 0.06, 0.73, 0.51)
+                    pat.add_color_stop_rgb(1.0, 0.20, 0.92, 0.55)
             elif cls == "pace-bar-accent":
-                cr.set_source_rgb(0.012, 0.412, 0.631) if self.theme_mode == "light" else cr.set_source_rgb(0.220, 0.741, 0.973)
+                if self.theme_mode == "light":
+                    pat.add_color_stop_rgb(0.0, 0.01, 0.52, 0.78)
+                    pat.add_color_stop_rgb(1.0, 0.01, 0.41, 0.63)
+                else:
+                    pat.add_color_stop_rgb(0.0, 0.05, 0.65, 0.91)
+                    pat.add_color_stop_rgb(1.0, 0.22, 0.74, 0.97)
             else:
-                cr.set_source_rgb(0.39, 0.45, 0.55) if self.theme_mode == "light" else cr.set_source_rgb(0.55, 0.62, 0.72)
+                c = 0.42 if self.theme_mode == "light" else 0.52
+                pat.add_color_stop_rgb(0.0, c, c + 0.05, c + 0.12)
+                pat.add_color_stop_rgb(1.0, c, c + 0.05, c + 0.12)
+            cr.set_source(pat)
             cr.new_sub_path()
             cr.arc(fill_w - rad, rad, rad, -1.5708, 0)
             cr.arc(fill_w - rad, h - rad, rad, 0, 1.5708)
@@ -1483,8 +1508,10 @@ class SettingsAndAboutWindow(Gtk.Window):
         track.pack_start(bar, True, True, 0)
         row.pack_start(track, True, True, 0)
 
-        val = Gtk.Label(label=f"{int(round(wpm))} WPM")
+        val_txt = f"{int(round(wpm))} WPM" + (f"  ({note})" if note else "")
+        val = Gtk.Label(label=val_txt)
         val.get_style_context().add_class("pace-val")
+        val.set_width_chars(14)
         val.set_xalign(1.0)
         row.pack_end(val, False, False, 0)
         return row
@@ -1506,35 +1533,49 @@ class SettingsAndAboutWindow(Gtk.Window):
         self._last_stats_days = days
 
         monthly_cost = self._get_comparison_cost()
-        money_saved = (days / 30.4375) * monthly_cost
-        yearly_saved = monthly_cost * 12.0
+        months_billed = max(1, math.ceil(days / 30.0))
+        money_saved = int(round(months_billed * monthly_cost))
+        yearly_saved = int(round(monthly_cost * 12.0))
         speed_mult = (avg_wpm / 45.0) if avg_wpm > 0 else 0.0
+        peak_mult = (best_wpm / 45.0) if best_wpm > 0 else 0.0
+        sessions_per_day = total_sessions / max(1, days)
+        words_per_day = total_words / max(1, days)
         mins_saved = ((total_words / 45.0) - (total_words / avg_wpm)) if (total_words > 0 and avg_wpm > 45.0) else 0.0
         time_saved_str = f"{mins_saved / 60.0:.1f} hrs saved" if mins_saved >= 60 else f"{int(round(max(0, mins_saved)))} min saved"
 
-        # 1. 2x2 Hero KPI Grid
-        kpi_grid = Gtk.Grid()
-        kpi_grid.set_row_spacing(12)
-        kpi_grid.set_column_spacing(12)
-        kpi_grid.set_column_homogeneous(True)
-        self.stats_content.pack_start(kpi_grid, False, False, 0)
+        # 1. Zero-Duplication KPI Scorecard (Row 1: 3 cards | Row 2: 2 cards)
+        kpi_row1 = Gtk.Grid()
+        kpi_row1.set_column_spacing(12)
+        kpi_row1.set_column_homogeneous(True)
+        self.stats_content.pack_start(kpi_row1, False, False, 0)
 
-        words_sub = f"{total_words:,} tracked words" if total_words > 0 else "Starts counting next dictation"
+        kpi_row2 = Gtk.Grid()
+        kpi_row2.set_column_spacing(12)
+        kpi_row2.set_column_homogeneous(True)
+        self.stats_content.pack_start(kpi_row2, False, False, 0)
+
+        words_sub = f"{words_per_day:,.1f} / day" if total_words > 0 else "Starts next dictation"
         c_words, _, _ = self._make_kpi_card("Total Words", format_word_scale(total_words), words_sub, "kpi-value-accent")
-        day_lbl = "1 day" if days == 1 else f"{days} days"
+
+        m_lbl = "1 month billed" if months_billed == 1 else f"{months_billed} months billed"
         c_saved, self.lbl_kpi_saved, self.lbl_kpi_saved_sub = self._make_kpi_card(
-            "Money Saved", f"${money_saved:,.2f}", f"{day_lbl} vs ${monthly_cost:g}/mo", "kpi-value-ok", highlight=True
+            "Money Saved", f"${money_saved:,}", m_lbl, "kpi-value-ok", highlight=True
         )
+
+        sess_sub = f"{sessions_per_day:,.1f} / day" if total_sessions > 0 else "No sessions yet"
+        c_sess, _, _ = self._make_kpi_card("Total Sessions", f"{total_sessions:,}", sess_sub, "kpi-value")
+
+        day_lbl = "1 day" if days == 1 else f"{days} days"
         c_best, _, _ = self._make_kpi_card(
-            "Best Speed", f"{best_wpm} WPM", f"Avg {avg_wpm:.0f} WPM · {speed_mult:.1f}× typing" if avg_wpm > 0 else "Record your first session", "kpi-value"
+            "Best Speed", f"{best_wpm} WPM", f"Avg {avg_wpm:.0f} WPM · {speed_mult:.1f}× typing" if avg_wpm > 0 else "No sessions yet", "kpi-value"
         )
-        c_days, _, _ = self._make_kpi_card(
-            "Active Span", day_lbl, f"Since {started_at} · {total_sessions:,} sessions", "kpi-value"
-        )
-        kpi_grid.attach(c_words, 0, 0, 1, 1)
-        kpi_grid.attach(c_saved, 1, 0, 1, 1)
-        kpi_grid.attach(c_best, 0, 1, 1, 1)
-        kpi_grid.attach(c_days, 1, 1, 1, 1)
+        c_days, _, _ = self._make_kpi_card("Active Span", day_lbl, f"Since {started_at}", "kpi-value")
+
+        kpi_row1.attach(c_words, 0, 0, 1, 1)
+        kpi_row1.attach(c_saved, 1, 0, 1, 1)
+        kpi_row1.attach(c_sess, 2, 0, 1, 1)
+        kpi_row2.attach(c_best, 0, 0, 1, 1)
+        kpi_row2.attach(c_days, 1, 0, 1, 1)
 
         # 2. Savings Calculator Card
         h_sav = Gtk.Label(label="💰 Savings Calculator")
@@ -1552,13 +1593,13 @@ class SettingsAndAboutWindow(Gtk.Window):
         sav_t.set_xalign(0.0)
         sav_left.pack_start(sav_t, False, False, 0)
 
-        sav_d = Gtk.Label(label="Default: $15/mo (Wispr Flow Pro). Savings count every day since you started.")
+        sav_d = Gtk.Label(label="Wispr Flow Pro pricing as of December 2026: $15/mo.")
         sav_d.get_style_context().add_class("setting-description")
         sav_d.set_line_wrap(True)
         sav_d.set_xalign(0.0)
         sav_left.pack_start(sav_d, False, False, 0)
 
-        self.lbl_yearly_proj = Gtk.Label(label=f"On pace to save ${yearly_saved:,.0f}/year")
+        self.lbl_yearly_proj = Gtk.Label(label=f"Saves ${yearly_saved:,}/year")
         self.lbl_yearly_proj.get_style_context().add_class("savings-highlight")
         self.lbl_yearly_proj.set_xalign(0.0)
         sav_left.pack_start(self.lbl_yearly_proj, False, False, 2)
@@ -1594,10 +1635,10 @@ class SettingsAndAboutWindow(Gtk.Window):
         self.stats_content.pack_start(pace_card, False, False, 0)
 
         max_wpm = max(100.0, float(best_wpm) * 1.10, avg_wpm, 80.0)
-        pace_card.pack_start(self._make_pace_row("Average Typing", 45, max_wpm, "pace-bar-muted", muted=True), False, False, 0)
-        pace_card.pack_start(self._make_pace_row("Fast Typing", 80, max_wpm, "pace-bar-muted", muted=True), False, False, 0)
-        pace_card.pack_start(self._make_pace_row("Your Average", avg_wpm, max_wpm, "pace-bar-accent"), False, False, 0)
-        pace_card.pack_start(self._make_pace_row("Your Best", best_wpm, max_wpm, "pace-bar-ok"), False, False, 0)
+        pace_card.pack_start(self._make_pace_row("Average Typing", 45, max_wpm, "pace-bar-muted", muted=True, note="1.0×"), False, False, 0)
+        pace_card.pack_start(self._make_pace_row("Fast Typing", 80, max_wpm, "pace-bar-muted", muted=True, note="1.8×"), False, False, 0)
+        pace_card.pack_start(self._make_pace_row("Your Average", avg_wpm, max_wpm, "pace-bar-accent", note=f"{speed_mult:.1f}×" if speed_mult > 0 else ""), False, False, 0)
+        pace_card.pack_start(self._make_pace_row("Your Best", best_wpm, max_wpm, "pace-bar-ok", note=f"{peak_mult:.1f}×" if peak_mult > 0 else ""), False, False, 0)
 
         time_txt = f"Estimated time vs 45 WPM typing: {time_saved_str}" if total_words > 0 else "Word counter starts tracking from your next dictation."
         time_lbl = Gtk.Label(label=time_txt)
@@ -1716,6 +1757,7 @@ class SettingsAndAboutWindow(Gtk.Window):
             ("Free & light on your PC", "No paid plan and no heavy local AI model. Runs comfortably on everyday hardware."),
             ("Faster than typing", "Typing averages 40–50 WPM. Talking lets you dump full thoughts at 150–200+ WPM."),
             ("Works in any app", "Speak freely while glancing anywhere — just leave your cursor in the text box when you finish."),
+            ("Click HUD to mute", "Click directly on the floating HUD while listening to mute or unmute your mic instantly."),
             ("Private & local history", "Recent prompts stay strictly on your own computer inside your user config folder."),
             ("Safe cancel anytime", "Press Escape to stop without pasting; your words stay saved in Recent Prompts.")
         ]
