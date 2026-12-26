@@ -2,6 +2,11 @@
 
 4-part date-based versioning (`YYYY.MM.DD.N`) per `Project_Protocol.md`.
 
+## 2026.12.26.11 — Time Saved Lead Card & Smart Span/Session Scaling
+- Promoted **`Time Saved`** to the main KPI card value with `X talking` underneath.
+- Added `format_span_smart(days)` (`days` -> `mos` -> `yrs` -> `dec`) for `Active Span`.
+- Formatted `Total Sessions` using `K`/`M`/`G` scale with 1 decimal to match `Total Words`.
+
 ## 2026.12.26.10 — Simplify Stats Layout
 - Removed the redundant 4-column `By Hand / Fast Typing / Saved` banner card below the 3×2 KPI grid; `Time Spent` + `time saved` stays clean inside the KPI grid.
 

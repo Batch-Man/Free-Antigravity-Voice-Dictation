@@ -666,6 +666,19 @@ def format_duration_smart(minutes: float) -> str:
     return f"{yrs:.1f} yrs"
 
 
+def format_span_smart(days: int) -> str:
+    """Formats active span: days -> mos -> yrs -> dec (decades)."""
+    d = max(1, int(days))
+    if d < 30:
+        return "1 day" if d == 1 else f"{d} days"
+    if d < 365:
+        return f"{d / 30.4375:.1f} mos"
+    yrs = d / 365.25
+    if yrs < 10.0:
+        return f"{yrs:.1f} yrs"
+    return f"{yrs / 10.0:.1f} dec"
+
+
 def _get_service_status_label() -> str:
     if sys.platform.startswith("linux"):
         try:
@@ -1593,16 +1606,16 @@ class SettingsAndAboutWindow(Gtk.Window):
         )
 
         sess_sub = f"{sessions_per_day:,.1f} / day" if total_sessions > 0 else "No sessions yet"
-        c_sess, _, _ = self._make_kpi_card("Total Sessions", f"{total_sessions:,}", sess_sub, "kpi-value")
+        c_sess, _, _ = self._make_kpi_card("Total Sessions", format_word_scale(total_sessions), sess_sub, "kpi-value")
 
-        day_lbl = "1 day" if days == 1 else f"{days} days"
+        day_lbl = format_span_smart(days)
         c_best, _, _ = self._make_kpi_card(
             "Best Speed", f"{best_wpm} WPM", f"Avg {avg_wpm:.0f} WPM · {speed_mult:.1f}× typing" if avg_wpm > 0 else "No sessions yet", "kpi-value"
         )
         c_days, _, _ = self._make_kpi_card("Active Span", day_lbl, f"Since {started_at}", "kpi-value")
         c_spent, _, _ = self._make_kpi_card(
-            "Time Spent", format_duration_smart(speak_mins),
-            f"{format_duration_smart(mins_saved)} saved" if total_words > 0 else "Starts next dictation",
+            "Time Saved", time_saved_str,
+            f"{format_duration_smart(speak_mins)} talking" if total_words > 0 else "Starts next dictation",
             "kpi-value-accent"
         )
 
