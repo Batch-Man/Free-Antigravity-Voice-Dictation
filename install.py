@@ -27,9 +27,89 @@ def print_banner():
     print(f" Project Directory: {PROJECT_ROOT}")
     print("=" * 65)
 
+def find_agy_binary():
+    """Returns path to Google Antigravity CLI (`agy`) if installed, else None."""
+    found = shutil.which("agy")
+    if found:
+        return found
+    for candidate in (
+        os.path.expanduser("~/.local/bin/agy"),
+        os.path.expandvars(r"%LOCALAPPDATA%\Programs\antigravity\agy.exe"),
+    ):
+        if os.path.isfile(candidate):
+            return candidate
+    return None
+
+
+def prompt_yes_no(title, message):
+    """Shows a native Yes/No dialog when a display is available, else terminal prompt."""
+    os_type = platform.system()
+    if os_type == "Linux" and os.environ.get("DISPLAY") and shutil.which("zenity"):
+        res = subprocess.run(
+            ["zenity", "--question", "--title", title, "--text", message, "--ok-label=Yes", "--cancel-label=No"],
+            check=False,
+        )
+        return res.returncode == 0
+    if os.environ.get("DISPLAY") or os_type in ("Windows", "Darwin"):
+        try:
+            import tkinter as tk
+            from tkinter import messagebox
+            root = tk.Tk()
+            root.withdraw()
+            answer = messagebox.askyesno(title, message)
+            root.destroy()
+            return bool(answer)
+        except Exception:
+            pass
+    try:
+        resp = input(f"\n{message} [y/N]: ").strip().lower()
+        return resp in ("y", "yes")
+    except EOFError:
+        return False
+
+
+def check_and_install_agy():
+    print("\n[1/4] Checking Google Antigravity CLI (agy)...")
+    agy_path = find_agy_binary()
+    if agy_path:
+        print(f"  [PASS] Found agy at {agy_path}")
+        return True
+
+    print("  [MISSING] Google Antigravity CLI (agy) is required but not installed.")
+    approved = prompt_yes_no(
+        "Install Antigravity CLI?",
+        "Google Antigravity CLI (agy) is required for voice dictation.\n\nInstall it now from antigravity.google?",
+    )
+    if not approved:
+        print("  [SKIPPED] Please install Antigravity CLI later before starting dictation.")
+        return False
+
+    os_type = platform.system()
+    if os_type in ("Linux", "Darwin"):
+        res = subprocess.run(
+            ["bash", "-c", "curl -fsSL https://antigravity.google/cli/install.sh | bash"],
+            check=False,
+        )
+    elif os_type == "Windows":
+        res = subprocess.run(
+            ["powershell", "-NoProfile", "-Command", "irm https://antigravity.google/cli/install.ps1 | iex"],
+            check=False,
+        )
+    else:
+        print(f"  [WARNING] Unsupported OS for auto-install: {os_type}")
+        return False
+
+    if res.returncode == 0 and find_agy_binary():
+        print("  [INSTALLED] Antigravity CLI installed. Run `agy` once to sign in with Google.")
+        return True
+
+    print("  [WARNING] Antigravity CLI install did not complete cleanly. Install manually from https://antigravity.google.")
+    return False
+
+
 def check_python_dependencies():
-    print("\n[1/3] Checking Python dependencies...")
-    required_packages = ["pynput", "websockets", "pyperclip"]
+    print("\n[2/4] Checking Python dependencies...")
+    required_packages = ["pynput", "pyperclip"]
     for pkg in required_packages:
         try:
             __import__(pkg)
@@ -38,55 +118,31 @@ def check_python_dependencies():
             print(f"  [!] Installing missing package: {pkg}...")
             subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", pkg], check=False)
 
-def setup_bashrc_prerequisite():
-    """Ensures user's ~/.bashrc sets the terminal window title to 'Antigravity CLI' when running agy."""
-    bashrc_path = os.path.expanduser("~/.bashrc")
-    if not os.path.exists(bashrc_path):
-        return
-
-    try:
-        with open(bashrc_path, "r", encoding="utf-8") as f:
-            content = f.read()
-
-        if "Antigravity CLI" in content:
-            print("  [PASS] ~/.bashrc already configured for 'Antigravity CLI' terminal title matching.")
-            return
-
-        snippet = """
-# Antigravity Voice Dictation: Terminal Title Window Matcher
-unalias agy 2>/dev/null
-agy() {
-    printf '\\033]0;%s\\007' "Antigravity CLI"
-    [ -n "$TMUX" ] && printf '\\033k%s\\033\\\\' "Antigravity CLI"
-    command agy "$@"
-}
-"""
-        with open(bashrc_path, "a", encoding="utf-8") as f:
-            f.write(snippet)
-        print("  [ADDED] Configured 'agy' function in ~/.bashrc to auto-set window title to 'Antigravity CLI'.")
-    except Exception as e:
-        print(f"  [WARNING] Could not update ~/.bashrc: {e}")
 
 def setup_configuration():
-    print("\n[2/4] Setting up configuration & shell prerequisites...")
-    setup_bashrc_prerequisite()
-    if not os.path.exists(CONFIG_FILE):
+    print("\n[3/4] Setting up configuration...")
+    user_config_dir = os.path.expanduser("~/.config/antigravity_voice")
+    os.makedirs(user_config_dir, exist_ok=True)
+    user_config_file = os.path.join(user_config_dir, "config.json")
+    if not os.path.exists(user_config_file):
         if os.path.exists(EXAMPLE_CONFIG):
-            shutil.copy(EXAMPLE_CONFIG, CONFIG_FILE)
-            print(f"  [CREATED] config/config.json from template.")
+            shutil.copy(EXAMPLE_CONFIG, user_config_file)
+            print(f"  [CREATED] {user_config_file} from template.")
         else:
-            print(f"  [WARNING] config.example.json not found.")
+            print("  [WARNING] config/config.example.json not found.")
     else:
-        print(f"  [PASS] config/config.json already exists.")
+        print(f"  [PASS] {user_config_file} already exists.")
+    print("  [NOTE] ~/.bashrc is left untouched; `agy_args` are applied automatically from config.")
+
 
 def install_linux_service():
-    print("\n[3/3] Installing Linux Systemd User Service...")
+    print("\n[4/4] Installing Linux Systemd User Service...")
     service_dir = os.path.expanduser("~/.config/systemd/user")
     os.makedirs(service_dir, exist_ok=True)
     service_file = os.path.join(service_dir, "antigravity_voice.service")
 
     service_content = f"""[Unit]
-Description=Antigravity Voice Global Hotkey Daemon (Right Alt: Native Dictation | Ctrl+Left: Google Docs STT)
+Description=Free Antigravity Voice Dictation Daemon
 After=graphical-session.target
 
 [Service]
@@ -195,6 +251,7 @@ def install_macos_service():
 
 def main():
     print_banner()
+    check_and_install_agy()
     check_python_dependencies()
     setup_configuration()
 
@@ -211,11 +268,15 @@ def main():
 
     print("\n" + "=" * 65)
     print(" Installation Complete!")
-    print(" Hotkeys Active:")
-    print("   - [Right Alt]            : Direct Antigravity CLI Dictation + Audio Ducking")
-    print("   - [Right Ctrl + R Alt]   : Universal Dictation Bridge (Any App -> Auto-Paste)")
-    print("   - [Right Shift + R Alt]  : Quick Recall Selector (Last 5 prompts -> 1-Key Paste)")
-    print("   - [Right Shift + R Ctrl] : Preferences & About Dashboard")
+    print(" Shortcuts:")
+    print("   - Right Alt / Alt + Shift  : Dictate & paste into active text box")
+    print("   - Right Ctrl (listening)   : Finish & paste immediately")
+    print("   - Ctrl + Alt               : Live typing under cursor")
+    print("   - Super + Alt / Ctrl+Alt+N : Save a quick voice note")
+    print("   - Ctrl + Alt + M           : Mute / unmute mic")
+    print("   - Escape (listening)       : Cancel silently (keeps history)")
+    print("   - Ctrl + Shift + S         : Open Settings & Recent Prompts")
+    print(" First time? Run `agy` once in a terminal to sign in with Google.")
     print("=" * 65)
 
 if __name__ == "__main__":

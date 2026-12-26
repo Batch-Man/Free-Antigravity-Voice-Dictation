@@ -1,20 +1,23 @@
-# Antigravity Voice Dictation - Python & System Requirements
-# Automatically installs OS-appropriate packages via pip environment markers.
+# Free Antigravity Voice Dictation - Requirements
 #
-# Install:
+# Required: Google Antigravity CLI (`agy`) + Google account
+#   - install.py checks for `agy` and asks Yes/No before installing it.
+#   - Manual install (Linux/macOS): curl -fsSL https://antigravity.google/cli/install.sh | bash
+#   - Manual install (Windows PS):  irm https://antigravity.google/cli/install.ps1 | iex
+#   - After install, run `agy` once to sign in with Google.
+#
+# System packages (Linux Mint / Debian / Ubuntu — install BEFORE pip):
+#   sudo apt install -y python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-vte-2.91 \
+#                    xdotool wmctrl xclip pulseaudio-utils zenity
+#   Optional extra script fonts: fonts-lohit-deva fonts-lohit-guru
+#
+# Python packages:
 #   pip install -r requirements.txt
 #
-# System packages (Linux / Debian / Linux Mint):
-#   sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-vte-2.91 \
-#                    xdotool wmctrl xclip pulseaudio-utils fonts-lohit-deva fonts-lohit-guru
-#   Optional legacy fallback: gir1.2-atspi-2.0 python3-pyatspi
-#
-# Antigravity CLI (`agy`) window requirement:
-#   - Linux (default, embedded Vte-2.91): NO visible terminal window required! `agy` runs
-#     completely headlessly inside an invisible Gtk.OffscreenWindow (auto-launched).
+# Runtime mode:
+#   - Linux (default, embedded Vte-2.91): runs `agy` headlessly — no visible window needed.
 #   - Legacy Linux fallback (`"use_embedded_cli": false`): requires an open fullscreen
-#     `Antigravity CLI` terminal window on its own workspace (GTK3/VTE ignores synthetic
-#     XSendEvent when minimized or unfocused).
+#     `Antigravity CLI` terminal window on its own workspace.
 #   - macOS / Windows: uses OS-specific adapter (native window focus + pynput).
 
 # Cross-platform core

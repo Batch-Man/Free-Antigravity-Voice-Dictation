@@ -1,53 +1,62 @@
 # Free Antigravity Voice Dictation
 
+![Tested on](https://img.shields.io/badge/tested%20on-Linux%20Mint-87cf3e)
 ![Version](https://img.shields.io/badge/version-2.0.0-0ea5e9)
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776ab?logo=python&logoColor=white)
-![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-10b981)
 ![License](https://img.shields.io/badge/license-MIT-f59e0b)
 
-A free, lightweight alternative to paid voice dictation tools like Wispr Flow — built for everyday computers that cannot run heavy local AI models.
+A free, lightweight alternative to paid voice dictation tools — built for everyday low-spec PCs that cannot run heavy local voice AI models. Powered by **Google Antigravity**.
 
 ![Voice Dictation Demo](docs/demo.gif)
 
 ## Why Use This?
-- **Talking beats typing:** Most people type around **40–50 WPM** (fast typists peak near **80 WPM**). Speaking easily clears **150–200+ WPM** — in real daily use here, it has logged **2,422 sessions** averaging **201 WPM** (peak **285 WPM**).
-- **100% free & light on hardware:** No monthly subscription, no GPU, and no giant local speech models eating your RAM.
-- **Works in any app:** Talk while writing emails, notes, code, or chats — it pastes cleanly right where you need it.
-- **Instant & out of your way:** Pops up a small floating HUD when you talk, stays on your current screen, and dissolves away when you're done.
+- **Faster than typing:** Most people type **40–50 WPM** (fast typists peak near **80 WPM**). Real daily use here logged **2,422 sessions** averaging **201 WPM** (peak **285 WPM**).
+- **Free & low-spec friendly:** No subscription, no GPU, no heavy local model eating RAM.
+- **Works in any app:** Emails, notes, code, chats — pastes cleanly where your cursor sits.
+- **Out of your way:** Small floating HUD, no window switching on Linux, dissolves when done.
 
-## One Simple Rule
-- You can click anywhere or read other windows while talking.
-- Just make sure your **cursor is inside the text box when you finish**, so the final text pastes into the right spot.
-
-## Keyboard Shortcuts
-| Shortcut | What It Does |
-|---|---|
-| `Right Alt` *(or `Alt + Shift`)* | Start or finish dictation (pastes into active text box) |
-| `Right Ctrl` *(while listening)* | Finish listening and paste |
-| `Ctrl + Alt` | Live typing directly under your cursor as you speak |
-| `Super + Alt` *(or `Ctrl + Alt + N`)* | Save a quick voice note |
-| `Ctrl + Alt + M` | Mute / unmute mic (or click the HUD) |
-| `Escape` *(while listening)* | Cancel cleanly — saves to history, pastes nothing |
-| `Ctrl + Shift + S` | Open Settings & Recent Prompts |
+## Requirements
+- **Python 3.10+**
+- **Google Antigravity CLI (`agy`)** + Google account *(installer asks Yes/No to install it automatically if missing)*
+- **Currently tested on Linux Mint (X11).** macOS and Windows adapters exist in `src/platforms/` but need community testing.
 
 ## Quick Install
+
+**1. Linux only (Debian / Ubuntu / Linux Mint) — run first:**
+```bash
+sudo apt install -y python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-vte-2.91 \
+  xdotool wmctrl xclip pulseaudio-utils zenity
+```
+
+**2. Clone, install & start (all OS):**
 ```bash
 git clone https://github.com/Batch-Man/Free-Antigravity-Voice-Dictation.git
 cd Free-Antigravity-Voice-Dictation
-cp config/config.example.json config/config.json
 pip install -r requirements.txt
 python3 install.py
 ```
 
-On Linux (Debian / Ubuntu / Linux Mint), install the system packages first:
-```bash
-sudo apt install -y python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-vte-2.91 \
-  xdotool wmctrl xclip pulseaudio-utils
-```
+If `agy` is missing, `install.py` asks permission before installing it. First time using `agy`? Run `agy` once to sign in with Google.
 
-## Under the Hood *(Optional)*
-- **OS auto-detect:** Works across Linux, macOS, and Windows via `src/platforms/`.
-- **Zero window switching on Linux:** Runs `agy` headlessly inside an embedded `Vte-2.91` widget (`~0.15 s` start, auto-applies `agy_args` from config without editing `~/.bashrc`).
-- **Safe input handling:** Uses paired X11 `XTest` calls so `Ctrl`/`Shift` never stay stuck.
-- **Local history:** Keeps your recent prompts strictly on your own machine (`~/.config/antigravity_voice/recent_prompts.txt`).
-- See [VERSION_LOG.md](VERSION_LOG.md) and [requirements.txt](requirements.txt) for details and the AI agent install guide.
+## One Simple Rule
+Click or read anywhere while talking — just leave your **cursor inside the text box when you finish** so the text pastes in the right spot.
+
+## Keyboard Shortcuts
+| Shortcut | Action |
+|---|---|
+| `Right Alt` *(or `Alt + Shift`)* | Start or finish dictation & paste |
+| `Right Ctrl` *(while listening)* | Finish & paste immediately |
+| `Ctrl + Alt` | Live typing under your cursor |
+| `Super + Alt` *(or `Ctrl + Alt + N`)* | Save a quick voice note |
+| `Ctrl + Alt + M` | Mute / unmute mic (or click the HUD) |
+| `Escape` *(while listening)* | Cancel silently (saves to local history) |
+| `Ctrl + Shift + S` | Open Settings & Recent Prompts |
+
+## Report a Bug or Suggest a Feature
+Found a bug or want something improved? [Open an Issue](https://github.com/Batch-Man/Free-Antigravity-Voice-Dictation/issues/new/choose).
+
+Include your OS, desktop environment, and short steps to reproduce. For security issues, see [SECURITY.md](SECURITY.md).
+
+## Links
+- [VERSION_LOG.md](VERSION_LOG.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [requirements.txt](requirements.txt) · [LICENSE](LICENSE)
+- Local config & history stay on your machine: `~/.config/antigravity_voice/`
