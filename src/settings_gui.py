@@ -920,20 +920,20 @@ class SettingsAndAboutWindow(Gtk.Window):
         if hasattr(self, "lbl_app_title"):
             if self.theme_mode == "light":
                 self.lbl_app_title.set_markup("<span font='Ubuntu Bold 11.5' foreground='#0f172a'>Antigravity Voice</span>")
-                self.right_pill.set_markup("<span font='Ubuntu 9.5' foreground='#475569'>v2.0 · Offline</span>")
+                self.right_pill.set_markup("<span font='Ubuntu 9.5' foreground='#475569'>v2.0 · Free</span>")
             else:
                 self.lbl_app_title.set_markup("<span font='Ubuntu Bold 11.5' foreground='#f8fafc'>Antigravity Voice</span>")
-                self.right_pill.set_markup("<span font='Ubuntu 9.5' foreground='#64748b'>v2.0 · Offline</span>")
+                self.right_pill.set_markup("<span font='Ubuntu 9.5' foreground='#64748b'>v2.0 · Free</span>")
         if hasattr(self, "about_hero_lbl"):
             if self.theme_mode == "light":
                 self.about_hero_lbl.set_markup(
-                    "<span font='Ubuntu Bold 15' foreground='#0284c7'>Antigravity Voice Dictation Engine</span>\n"
-                    "<span font='Ubuntu 11' foreground='#475569'>Global background daemon, hardware-synchronized STT bridge &amp; Dynamic Island HUD for Antigravity CLI.</span>"
+                    "<span font='Ubuntu Bold 15' foreground='#0284c7'>Free Antigravity Voice Dictation</span>\n"
+                    "<span font='Ubuntu 11' foreground='#475569'>Talk faster than you type. Free, lightweight dictation that pastes right where your cursor is.</span>"
                 )
             else:
                 self.about_hero_lbl.set_markup(
-                    "<span font='Ubuntu Bold 15' foreground='#38bdf8'>Antigravity Voice Dictation Engine</span>\n"
-                    "<span font='Ubuntu 11' foreground='#94a3b8'>Global background daemon, hardware-synchronized STT bridge &amp; Dynamic Island HUD for Antigravity CLI.</span>"
+                    "<span font='Ubuntu Bold 15' foreground='#38bdf8'>Free Antigravity Voice Dictation</span>\n"
+                    "<span font='Ubuntu 11' foreground='#94a3b8'>Talk faster than you type. Free, lightweight dictation that pastes right where your cursor is.</span>"
                 )
         self.queue_draw()
 
