@@ -2,6 +2,11 @@
 
 4-part date-based versioning (`YYYY.MM.DD.N`) per `Project_Protocol.md`.
 
+## 2026.12.26.7 — Stats Scorecard, Achievements & Savings Calculator
+- Added **Stats** tab (`src/settings_gui.py`) with 2×2 KPI scorecard (`Total Words` in `K`/`M`/`G`, `Money Saved`, `Best Speed`, `Active Span`), editable monthly subscription cost calculator (default `$15/mo` Wispr Flow Pro), pace comparison bars (`1.10×` headroom), 8-milestone Achievements grid (`X/8 unlocked`), and `ui-ux-pro-designer` polish pass after critic review.
+- Extended `PromptHistoryManager` (`src/prompt_history.py`) to accumulate `total_words`, keep `best_wpm`, infer real ext4 `started_at` birth date, and never contradict `last_words`.
+- Updated `batch-man.com` draft article to Dark Mode screenshots only and removed light-mode references.
+
 ## 2026.12.26.6 — 4-Part Versioning, Dark Mode Contrast, Emojis & Credits
 - Switched version format from hyphenated `YYYY-MM-DD.N` to 4-part dot notation `YYYY.MM.DD.N`.
 - Restored emojis across Settings tabs, theme toggle, history badges, and save/arm status labels.

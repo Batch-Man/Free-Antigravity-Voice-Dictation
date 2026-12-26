@@ -33,7 +33,7 @@ from config import (
     PROJECT_ROOT,
     APP_VERSION
 )
-from prompt_history import PromptHistoryManager
+from prompt_history import PromptHistoryManager, format_word_scale
 
 # Platform adapter for clipboard capture and restoration
 try:
@@ -436,6 +436,148 @@ scale slider {
     color: @text_muted@;
 }
 
+
+/* Stats Scorecard Tab */
+.kpi-card {
+    background-color: @card_bg@;
+    border: 1px solid @border_main@;
+    border-radius: 14px;
+    padding: 12px 16px;
+    box-shadow: @card_shadow@;
+}
+.kpi-card-highlight {
+    background-color: @ok_bg@;
+    border: 1px solid @ok_border@;
+    border-radius: 14px;
+    padding: 12px 16px;
+    box-shadow: @card_shadow@;
+}
+.kpi-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    color: @section_fg@;
+}
+.kpi-value {
+    font-size: 28px;
+    font-weight: 700;
+    color: @text_primary@;
+}
+.kpi-value-accent {
+    font-size: 28px;
+    font-weight: 700;
+    color: @accent@;
+}
+.kpi-value-ok {
+    font-size: 28px;
+    font-weight: 700;
+    color: @ok_fg@;
+}
+.kpi-sub {
+    font-size: 12px;
+    font-weight: 500;
+    color: @text_muted@;
+}
+.pace-label {
+    min-width: 155px;
+    font-size: 13px;
+    font-weight: 600;
+    color: @text_primary@;
+}
+.pace-label-muted {
+    min-width: 155px;
+    font-size: 13px;
+    font-weight: 500;
+    color: @text_muted@;
+}
+.pace-val {
+    min-width: 78px;
+    font-family: "Ubuntu Mono", monospace;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: @text_primary@;
+}
+.pace-bar-track {
+    min-height: 10px;
+    border-radius: 999px;
+    background-color: @switch_off@;
+}
+.pace-bar-muted {
+    min-height: 10px;
+    border-radius: 999px;
+    background-color: @text_muted@;
+}
+.pace-bar-accent {
+    min-height: 10px;
+    border-radius: 999px;
+    background-color: @accent@;
+}
+.pace-bar-ok {
+    min-height: 10px;
+    border-radius: 999px;
+    background-color: @ok_fg@;
+}
+.ach-card {
+    background-color: @card_bg@;
+    border: 1px solid @border_main@;
+    border-radius: 12px;
+    padding: 10px 14px;
+}
+.ach-card-unlocked {
+    background-color: @ok_bg@;
+    border: 1px solid @ok_border@;
+    border-radius: 12px;
+    padding: 10px 14px;
+}
+.ach-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: @text_primary@;
+}
+.ach-title-locked {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: @text_muted@;
+}
+.ach-badge-ok {
+    padding: 2px 9px;
+    border-radius: 999px;
+    background-color: @ok_bg@;
+    border: 1px solid @ok_border@;
+    color: @ok_fg@;
+    font-size: 11px;
+    font-weight: 700;
+}
+.ach-badge-locked {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background-color: @pill_bg@;
+    border: 1px solid @pill_border@;
+    color: @text_muted@;
+    font-size: 11px;
+    font-weight: 600;
+}
+.cost-entry {
+    min-width: 68px;
+    min-height: 36px;
+    padding: 4px 10px;
+    border-radius: 9px;
+    background-color: @inset_bg@;
+    border: 1px solid @border_main@;
+    font-family: "Ubuntu Mono", monospace;
+    font-size: 14px;
+    font-weight: 700;
+    color: @text_primary@;
+}
+.cost-entry:focus {
+    border-color: @accent@;
+}
+.savings-highlight {
+    font-size: 13px;
+    font-weight: 600;
+    color: @ok_fg@;
+}
+
 /* Scrollbar */
 scrollbar slider {
     min-width: 6px;
@@ -453,7 +595,8 @@ TOKENS_DARK = {
     "section_fg": "#cbd5e1",
     "accent": "#38bdf8",
     "ok_fg": "#33eb8c",
-    "ok_bg": "rgba(51, 235, 140, 0.14)",
+    "ok_bg": "rgba(51, 235, 140, 0.10)",
+    "ok_border": "rgba(51, 235, 140, 0.38)",
     "card_bg": "rgba(255, 255, 255, 0.07)",
     "inset_bg": "rgba(0, 0, 0, 0.34)",
     "border_main": "rgba(255, 255, 255, 0.18)",
@@ -473,7 +616,8 @@ TOKENS_LIGHT = {
     "section_fg": "#334155",
     "accent": "#0369a1",
     "ok_fg": "#047857",
-    "ok_bg": "rgba(4, 120, 87, 0.10)",
+    "ok_bg": "rgba(4, 120, 87, 0.08)",
+    "ok_border": "rgba(4, 120, 87, 0.32)",
     "card_bg": "rgba(255, 255, 255, 0.94)",
     "inset_bg": "rgba(15, 23, 42, 0.04)",
     "border_main": "rgba(15, 23, 42, 0.11)",
@@ -483,7 +627,7 @@ TOKENS_LIGHT = {
     "pill_fg": "#334155",
     "ctrl_hover": "rgba(15, 23, 42, 0.08)",
     "tab_active_bg": "#ffffff",
-    "switch_off": "rgba(15, 23, 42, 0.20)",
+    "switch_off": "rgba(15, 23, 42, 0.14)",
     "card_shadow": "0 1px 4px rgba(15, 23, 42, 0.06)",
 }
 
@@ -515,7 +659,7 @@ class SettingsAndAboutWindow(Gtk.Window):
         super().__init__(type=Gtk.WindowType.TOPLEVEL)
 
         self.set_title("Antigravity Voice · Preferences & Dashboard")
-        self.set_default_size(800, 660)
+        self.set_default_size(840, 680)
         self.set_size_request(720, 540)
         self.set_position(Gtk.WindowPosition.CENTER)
         self.set_keep_above(True)
@@ -571,6 +715,8 @@ class SettingsAndAboutWindow(Gtk.Window):
         if hasattr(self, "lbl_app_title"):
             self.lbl_app_title.set_text("Antigravity Voice")
             self.right_pill.set_text(APP_VERSION)
+        if hasattr(self, "segmented_ctrl"):
+            self.segmented_ctrl.queue_draw()
         self.queue_draw()
 
     def _update_theme_button_ui(self):
@@ -709,7 +855,7 @@ class SettingsAndAboutWindow(Gtk.Window):
         header_bar.pack_end(self.btn_theme, False, False, 4)
 
         self.tab_buttons = []
-        tabs = [("⚙️ Settings", 0), ("📜 Recent Prompts", 1), ("ℹ️ About", 2)]
+        tabs = [("⚙️ Settings", 0), ("📜 Prompts", 1), ("📊 Stats", 2), ("ℹ️ About", 3)]
         for label, idx in tabs:
             btn = Gtk.Button(label=label)
             btn.get_style_context().add_class("segment-btn")
@@ -728,10 +874,12 @@ class SettingsAndAboutWindow(Gtk.Window):
 
         self.page_settings = self._build_settings_page()
         self.page_history = self._build_history_page()
+        self.page_stats = self._build_stats_page()
         self.page_about = self._build_about_page()
 
         self.stack.add_named(self.page_settings, "settings")
         self.stack.add_named(self.page_history, "history")
+        self.stack.add_named(self.page_stats, "stats")
         self.stack.add_named(self.page_about, "about")
 
         self._apply_theme()
@@ -741,10 +889,13 @@ class SettingsAndAboutWindow(Gtk.Window):
             btn.get_style_context().remove_class("active")
         widget.get_style_context().add_class("active")
 
-        pages = ["settings", "history", "about"]
+        pages = ["settings", "history", "stats", "about"]
         self.stack.set_visible_child_name(pages[page_index])
+        self.segmented_ctrl.queue_draw()
         if page_index == 1:
             self._refresh_history_cards()
+        elif page_index == 2:
+            self._refresh_stats_page()
 
     # --------------------------------------------------------------------------
     # Settings Tab (Apple Inset Grouped Rows)
@@ -1223,6 +1374,304 @@ class SettingsAndAboutWindow(Gtk.Window):
         self._refresh_history_cards()
 
     # --------------------------------------------------------------------------
+    # Stats / Telemetry Scorecard Tab
+    # --------------------------------------------------------------------------
+    def _build_stats_page(self) -> Gtk.Widget:
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+
+        self.stats_content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        self.stats_content.set_margin_start(24)
+        self.stats_content.set_margin_end(24)
+        self.stats_content.set_margin_top(16)
+        self.stats_content.set_margin_bottom(22)
+        scroll.add(self.stats_content)
+
+        self._cost_save_timer_id = None
+        self._refresh_stats_page()
+        return scroll
+
+    def _get_comparison_cost(self) -> float:
+        try:
+            val = float(self.config_data.get("comparison_monthly_cost_usd", 15.0))
+            return max(0.0, val)
+        except Exception:
+            return 15.0
+
+    def _on_monthly_cost_changed(self, entry: Gtk.Entry):
+        raw = entry.get_text().strip().lstrip("$").strip()
+        try:
+            cost = max(0.0, float(raw)) if raw else 0.0
+        except ValueError:
+            return
+        self.config_data["comparison_monthly_cost_usd"] = round(cost, 2)
+        days = int(self._last_stats_days)
+        saved = (days / 30.4375) * cost
+        yearly = cost * 12.0
+        if hasattr(self, "lbl_kpi_saved"):
+            self.lbl_kpi_saved.set_text(f"${saved:,.2f}")
+        if hasattr(self, "lbl_kpi_saved_sub"):
+            dl = "1 day" if days == 1 else f"{days} days"
+            self.lbl_kpi_saved_sub.set_text(f"{dl} vs ${cost:g}/mo")
+        if hasattr(self, "lbl_yearly_proj"):
+            self.lbl_yearly_proj.set_text(f"On pace to save ${yearly:,.0f}/year")
+        if self._cost_save_timer_id:
+            GLib.source_remove(self._cost_save_timer_id)
+        self._cost_save_timer_id = GLib.timeout_add(350, self._save_cost_debounced)
+
+    def _save_cost_debounced(self):
+        save_config(self.config_data)
+        self._cost_save_timer_id = None
+        return False
+
+    def _make_kpi_card(self, label: str, value: str, sub: str, val_cls: str = "kpi-value", highlight: bool = False):
+        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        card.get_style_context().add_class("kpi-card-highlight" if highlight else "kpi-card")
+        card.set_hexpand(True)
+
+        l_top = Gtk.Label(label=label.upper())
+        l_top.get_style_context().add_class("kpi-label")
+        l_top.set_xalign(0.0)
+        card.pack_start(l_top, False, False, 0)
+
+        l_val = Gtk.Label(label=value)
+        l_val.get_style_context().add_class(val_cls)
+        l_val.set_xalign(0.0)
+        card.pack_start(l_val, False, False, 2)
+
+        l_sub = Gtk.Label(label=sub)
+        l_sub.get_style_context().add_class("kpi-sub")
+        l_sub.set_line_wrap(True)
+        l_sub.set_xalign(0.0)
+        card.pack_start(l_sub, False, False, 0)
+        return card, l_val, l_sub
+
+    def _make_pace_row(self, label: str, wpm: float, max_wpm: float, bar_cls: str, muted: bool = False):
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        lbl = Gtk.Label(label=label)
+        lbl.get_style_context().add_class("pace-label-muted" if muted else "pace-label")
+        lbl.set_xalign(0.0)
+        row.pack_start(lbl, False, False, 0)
+
+        track = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+        track.get_style_context().add_class("pace-bar-track")
+        track.set_valign(Gtk.Align.CENTER)
+        track.set_hexpand(True)
+        ratio = max(0.03, min(1.0, float(wpm) / max(1.0, max_wpm)))
+        bar = Gtk.DrawingArea()
+        bar.set_size_request(10, 10)
+        def _draw_bar(w, cr, r=ratio, cls=bar_cls):
+            alloc = w.get_allocation()
+            fill_w = max(10.0, alloc.width * r)
+            rad = 5.0
+            h = alloc.height
+            if cls == "pace-bar-ok":
+                cr.set_source_rgb(0.016, 0.471, 0.341) if self.theme_mode == "light" else cr.set_source_rgb(0.200, 0.922, 0.549)
+            elif cls == "pace-bar-accent":
+                cr.set_source_rgb(0.012, 0.412, 0.631) if self.theme_mode == "light" else cr.set_source_rgb(0.220, 0.741, 0.973)
+            else:
+                cr.set_source_rgb(0.39, 0.45, 0.55) if self.theme_mode == "light" else cr.set_source_rgb(0.55, 0.62, 0.72)
+            cr.new_sub_path()
+            cr.arc(fill_w - rad, rad, rad, -1.5708, 0)
+            cr.arc(fill_w - rad, h - rad, rad, 0, 1.5708)
+            cr.arc(rad, h - rad, rad, 1.5708, 3.1416)
+            cr.arc(rad, rad, rad, 3.1416, 4.7124)
+            cr.close_path()
+            cr.fill()
+            return False
+        bar.connect("draw", _draw_bar)
+        track.pack_start(bar, True, True, 0)
+        row.pack_start(track, True, True, 0)
+
+        val = Gtk.Label(label=f"{int(round(wpm))} WPM")
+        val.get_style_context().add_class("pace-val")
+        val.set_xalign(1.0)
+        row.pack_end(val, False, False, 0)
+        return row
+
+    def _refresh_stats_page(self):
+        for child in self.stats_content.get_children():
+            self.stats_content.remove(child)
+
+        t = self.history_mgr.load_telemetry()
+        total_words = int(t.get("total_words", 0))
+        total_sessions = int(t.get("total_sessions", 0))
+        avg_wpm = float(t.get("average_wpm", 0.0))
+        best_wpm = int(t.get("best_wpm", 0))
+        last_wpm = int(t.get("last_wpm", 0))
+        last_words = int(t.get("last_words", 0))
+        avg_init = float(t.get("avg_initiation_seconds", 0.0))
+        started_at = str(t.get("started_at", ""))
+        days = int(t.get("days_active", 1))
+        self._last_stats_days = days
+
+        monthly_cost = self._get_comparison_cost()
+        money_saved = (days / 30.4375) * monthly_cost
+        yearly_saved = monthly_cost * 12.0
+        speed_mult = (avg_wpm / 45.0) if avg_wpm > 0 else 0.0
+        mins_saved = ((total_words / 45.0) - (total_words / avg_wpm)) if (total_words > 0 and avg_wpm > 45.0) else 0.0
+        time_saved_str = f"{mins_saved / 60.0:.1f} hrs saved" if mins_saved >= 60 else f"{int(round(max(0, mins_saved)))} min saved"
+
+        # 1. 2x2 Hero KPI Grid
+        kpi_grid = Gtk.Grid()
+        kpi_grid.set_row_spacing(12)
+        kpi_grid.set_column_spacing(12)
+        kpi_grid.set_column_homogeneous(True)
+        self.stats_content.pack_start(kpi_grid, False, False, 0)
+
+        words_sub = f"{total_words:,} tracked words" if total_words > 0 else "Starts counting next dictation"
+        c_words, _, _ = self._make_kpi_card("Total Words", format_word_scale(total_words), words_sub, "kpi-value-accent")
+        day_lbl = "1 day" if days == 1 else f"{days} days"
+        c_saved, self.lbl_kpi_saved, self.lbl_kpi_saved_sub = self._make_kpi_card(
+            "Money Saved", f"${money_saved:,.2f}", f"{day_lbl} vs ${monthly_cost:g}/mo", "kpi-value-ok", highlight=True
+        )
+        c_best, _, _ = self._make_kpi_card(
+            "Best Speed", f"{best_wpm} WPM", f"Avg {avg_wpm:.0f} WPM · {speed_mult:.1f}× typing" if avg_wpm > 0 else "Record your first session", "kpi-value"
+        )
+        c_days, _, _ = self._make_kpi_card(
+            "Active Span", day_lbl, f"Since {started_at} · {total_sessions:,} sessions", "kpi-value"
+        )
+        kpi_grid.attach(c_words, 0, 0, 1, 1)
+        kpi_grid.attach(c_saved, 1, 0, 1, 1)
+        kpi_grid.attach(c_best, 0, 1, 1, 1)
+        kpi_grid.attach(c_days, 1, 1, 1, 1)
+
+        # 2. Savings Calculator Card
+        h_sav = Gtk.Label(label="💰 Savings Calculator")
+        h_sav.get_style_context().add_class("micro-header")
+        h_sav.set_xalign(0.0)
+        self.stats_content.pack_start(h_sav, False, False, 0)
+
+        sav_card = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=14)
+        sav_card.get_style_context().add_class("kpi-card")
+        self.stats_content.pack_start(sav_card, False, False, 0)
+
+        sav_left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+        sav_t = Gtk.Label(label="Monthly Voice-Typing Plan (USD)")
+        sav_t.get_style_context().add_class("setting-title")
+        sav_t.set_xalign(0.0)
+        sav_left.pack_start(sav_t, False, False, 0)
+
+        sav_d = Gtk.Label(label="Default: $15/mo (Wispr Flow Pro). Savings count every day since you started.")
+        sav_d.get_style_context().add_class("setting-description")
+        sav_d.set_line_wrap(True)
+        sav_d.set_xalign(0.0)
+        sav_left.pack_start(sav_d, False, False, 0)
+
+        self.lbl_yearly_proj = Gtk.Label(label=f"On pace to save ${yearly_saved:,.0f}/year")
+        self.lbl_yearly_proj.get_style_context().add_class("savings-highlight")
+        self.lbl_yearly_proj.set_xalign(0.0)
+        sav_left.pack_start(self.lbl_yearly_proj, False, False, 2)
+        sav_card.pack_start(sav_left, True, True, 0)
+
+        cost_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        cost_box.set_valign(Gtk.Align.CENTER)
+        dollar_lbl = Gtk.Label(label="$")
+        dollar_lbl.get_style_context().add_class("setting-title")
+        cost_box.pack_start(dollar_lbl, False, False, 0)
+
+        entry_cost = Gtk.Entry()
+        entry_cost.set_text(f"{monthly_cost:g}")
+        entry_cost.set_width_chars(4)
+        entry_cost.set_alignment(1.0)
+        entry_cost.get_style_context().add_class("cost-entry")
+        entry_cost.connect("changed", self._on_monthly_cost_changed)
+        cost_box.pack_start(entry_cost, False, False, 0)
+
+        mo_lbl = Gtk.Label(label="/mo")
+        mo_lbl.get_style_context().add_class("setting-description")
+        cost_box.pack_start(mo_lbl, False, False, 0)
+        sav_card.pack_end(cost_box, False, False, 0)
+
+        # 3. Pace Comparison Card
+        h_pace = Gtk.Label(label="⚡ Speed vs Typing")
+        h_pace.get_style_context().add_class("micro-header")
+        h_pace.set_xalign(0.0)
+        self.stats_content.pack_start(h_pace, False, False, 0)
+
+        pace_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        pace_card.get_style_context().add_class("kpi-card")
+        self.stats_content.pack_start(pace_card, False, False, 0)
+
+        max_wpm = max(100.0, float(best_wpm) * 1.10, avg_wpm, 80.0)
+        pace_card.pack_start(self._make_pace_row("Average Typing", 45, max_wpm, "pace-bar-muted", muted=True), False, False, 0)
+        pace_card.pack_start(self._make_pace_row("Fast Typing", 80, max_wpm, "pace-bar-muted", muted=True), False, False, 0)
+        pace_card.pack_start(self._make_pace_row("Your Average", avg_wpm, max_wpm, "pace-bar-accent"), False, False, 0)
+        pace_card.pack_start(self._make_pace_row("Your Best", best_wpm, max_wpm, "pace-bar-ok"), False, False, 0)
+
+        time_txt = f"Estimated time vs 45 WPM typing: {time_saved_str}" if total_words > 0 else "Word counter starts tracking from your next dictation."
+        time_lbl = Gtk.Label(label=time_txt)
+        time_lbl.get_style_context().add_class("kpi-sub")
+        time_lbl.set_xalign(0.0)
+        time_lbl.set_margin_top(2)
+        pace_card.pack_start(time_lbl, False, False, 0)
+
+        # 4. Achievements Grid (2x4)
+        ach_hdr_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        h_ach = Gtk.Label(label="🏆 Achievements")
+        h_ach.get_style_context().add_class("micro-header")
+        h_ach.set_xalign(0.0)
+        ach_hdr_row.pack_start(h_ach, False, False, 0)
+        ach_count_lbl = Gtk.Label()
+        ach_count_lbl.get_style_context().add_class("badge-timestamp")
+        ach_hdr_row.pack_end(ach_count_lbl, False, False, 0)
+        self.stats_content.pack_start(ach_hdr_row, False, False, 0)
+
+        ach_grid = Gtk.Grid()
+        ach_grid.set_row_spacing(10)
+        ach_grid.set_column_spacing(10)
+        ach_grid.set_column_homogeneous(True)
+        self.stats_content.pack_start(ach_grid, False, False, 0)
+
+        milestones = [
+            ("🎯 First Words", total_sessions >= 1, "Getting started", f"{max(0, 1 - total_sessions)} left"),
+            ("🔥 100 Sessions", total_sessions >= 100, "Daily habit", f"{max(0, 100 - total_sessions)} left"),
+            ("👑 1K Sessions", total_sessions >= 1000, "Power user", f"{max(0, 1000 - total_sessions)} left"),
+            ("⚡ 150+ WPM", best_wpm >= 150, "Cruising speed", f"{max(0, 150 - best_wpm)} WPM left"),
+            ("🏆 250+ WPM", best_wpm >= 250, "Elite pace", f"{max(0, 250 - best_wpm)} WPM left"),
+            ("📝 1K Words", total_words >= 1000, "First essay", f"{max(0, 1000 - total_words):,} left"),
+            ("📚 10K Words", total_words >= 10000, "Mini book", f"{max(0, 10000 - total_words):,} left"),
+            ("🚀 100K Words", total_words >= 100000, "Novel club", f"{max(0, 100000 - total_words):,} left"),
+        ]
+        unlocked_cnt = sum(1 for m in milestones if m[1])
+        ach_count_lbl.set_text(f"{unlocked_cnt} / {len(milestones)} unlocked")
+        for idx, (title, unlocked, target, rem_txt) in enumerate(milestones):
+            card = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            card.get_style_context().add_class("ach-card-unlocked" if unlocked else "ach-card")
+            vb = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            tl = Gtk.Label(label=title)
+            tl.get_style_context().add_class("ach-title" if unlocked else "ach-title-locked")
+            tl.set_xalign(0.0)
+            vb.pack_start(tl, False, False, 0)
+            sl = Gtk.Label(label=target)
+            sl.get_style_context().add_class("kpi-sub")
+            sl.set_xalign(0.0)
+            vb.pack_start(sl, False, False, 0)
+            card.pack_start(vb, True, True, 0)
+
+            badge = Gtk.Label(label="✓ Unlocked" if unlocked else rem_txt)
+            badge.get_style_context().add_class("ach-badge-ok" if unlocked else "ach-badge-locked")
+            badge.set_valign(Gtk.Align.CENTER)
+            card.pack_end(badge, False, False, 0)
+            ach_grid.attach(card, idx % 2, idx // 2, 1, 1)
+
+        # 5. Footer Bar
+        foot = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        foot.set_margin_top(4)
+        init_txt = f"{avg_init:.2f}s avg start" if avg_init > 0 else "start time pending"
+        summary = Gtk.Label(label=f"Last dictation: {last_wpm} WPM · {last_words} words · {init_txt}")
+        summary.get_style_context().add_class("meta-footer-lbl")
+        foot.pack_start(summary, False, False, 0)
+
+        btn_refresh = Gtk.Button(label="🔄 Refresh")
+        btn_refresh.get_style_context().add_class("btn-secondary")
+        btn_refresh.connect("clicked", lambda w: self._refresh_stats_page())
+        foot.pack_end(btn_refresh, False, False, 0)
+        self.stats_content.pack_start(foot, False, False, 0)
+
+        self.stats_content.show_all()
+
+    # --------------------------------------------------------------------------
     # About Tab (Real Architecture & System Mechanics)
     # --------------------------------------------------------------------------
     def _build_about_page(self) -> Gtk.Widget:
@@ -1254,7 +1703,7 @@ class SettingsAndAboutWindow(Gtk.Window):
         hero_card.pack_start(hero_sub, False, False, 0)
 
         # 2. Section Header: HOW IT WORKS
-        h_arch = Gtk.Label(label="WHY IT FEELS EASY")
+        h_arch = Gtk.Label(label="Why It Feels Easy")
         h_arch.get_style_context().add_class("micro-header")
         h_arch.set_xalign(0.0)
         content.pack_start(h_arch, False, False, 0)
@@ -1288,7 +1737,7 @@ class SettingsAndAboutWindow(Gtk.Window):
             arch_card.pack_start(item_box, False, False, 2)
 
         # 3. Section Header: GLOBAL SHORTCUTS
-        h_keys = Gtk.Label(label="GLOBAL SHORTCUTS REFERENCE")
+        h_keys = Gtk.Label(label="Keyboard Shortcuts")
         h_keys.get_style_context().add_class("micro-header")
         h_keys.set_xalign(0.0)
         content.pack_start(h_keys, False, False, 0)
@@ -1333,7 +1782,7 @@ class SettingsAndAboutWindow(Gtk.Window):
             keys_card.pack_start(row, False, False, 0)
 
         # 4. Credits Card
-        h_cred = Gtk.Label(label="CREDITS")
+        h_cred = Gtk.Label(label="Credits")
         h_cred.get_style_context().add_class("micro-header")
         h_cred.set_xalign(0.0)
         content.pack_start(h_cred, False, False, 0)

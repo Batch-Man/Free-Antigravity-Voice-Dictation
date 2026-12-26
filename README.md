@@ -1,7 +1,7 @@
 # Free Antigravity Voice Dictation
 
 ![Tested on](https://img.shields.io/badge/tested%20on-Linux%20Mint-87cf3e)
-![Version](https://img.shields.io/badge/version-2026.12.26.6-0ea5e9)
+![Version](https://img.shields.io/badge/version-2026.12.26.7-0ea5e9)
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776ab?logo=python&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-f59e0b)
 
@@ -14,6 +14,7 @@ A free, lightweight alternative to paid voice dictation tools — built for ever
 - **Free & low-spec friendly:** No subscription, no GPU, no heavy local model eating RAM.
 - **Works in any app:** Emails, notes, code, chats — pastes cleanly where your cursor sits.
 - **Out of your way:** Small floating HUD, no window switching on Linux, dissolves when done.
+- **Built-in Stats scorecard:** Tracks total words (`K`/`M`/`G`), best/avg speed, active days, achievements, and money saved vs paid plans (`$15/mo` default).
 
 ## Requirements
 - **Python 3.10+**

@@ -31,6 +31,37 @@ except ImportError:
 LEGACY_STATE_JSON = os.path.expanduser("~/.config/antigravity_voice_prompts.json")
 LEGACY_TELEMETRY_JSON = os.path.expanduser("~/.config/antigravity_voice_telemetry.json")
 
+def format_word_scale(count: int) -> str:
+    """Formats word counts using memory-style scale: raw, K, M, G."""
+    n = max(0, int(count))
+    if n >= 1_000_000_000:
+        return f"{n / 1_000_000_000:.2f}G"
+    if n >= 1_000_000:
+        return f"{n / 1_000_000:.2f}M"
+    if n >= 1_000:
+        return f"{n / 1_000:.1f}K"
+    return str(n)
+
+
+def _infer_file_start_date(path: str) -> str:
+    """Returns earliest known date (YYYY-MM-DD) from file birth time (ext4 stat -c %W / st_birthtime) or mtime."""
+    import subprocess
+    try:
+        st = os.stat(path)
+        ts = getattr(st, "st_birthtime", None)
+        if not ts and hasattr(os, "uname"):
+            try:
+                out = subprocess.check_output(["stat", "-c", "%W", path], stderr=subprocess.DEVNULL, timeout=1.0).decode().strip()
+                birth = int(out)
+                if birth > 0:
+                    ts = birth
+            except Exception:
+                pass
+        return datetime.fromtimestamp(ts or st.st_mtime).strftime("%Y-%m-%d")
+    except Exception:
+        return datetime.now().strftime("%Y-%m-%d")
+
+
 class PromptHistoryManager:
     def __init__(
         self,
@@ -88,7 +119,17 @@ class PromptHistoryManager:
             new_avg = float(wpm)
 
         total_sessions = int(data.get("total_sessions", 0)) + 1
+        prev_best = int(data.get("best_wpm", 0))
+        new_best = max(prev_best, int(wpm))
+        total_words = max(0, int(data.get("total_words", 0))) + max(0, int(word_count))
+        started_at = str(data.get("started_at", "")).strip() or (
+            _infer_file_start_date(self.telemetry_file) if os.path.exists(self.telemetry_file)
+            else datetime.now().strftime("%Y-%m-%d")
+        )
         data["average_wpm"] = new_avg
+        data["best_wpm"] = new_best
+        data["total_words"] = total_words
+        data["started_at"] = started_at
         data["last_wpm"] = int(wpm)
         data["last_words"] = int(word_count)
         data["total_sessions"] = total_sessions
@@ -101,7 +142,43 @@ class PromptHistoryManager:
         except Exception as e:
             print(f"[PromptHistory] Warning saving telemetry: {e}", flush=True)
 
-        return (delta, int(round(new_avg)), False, 0, 0, 0, "")
+        return (delta, int(round(new_avg)), int(wpm) > prev_best and prev_best > 0, prev_best, new_best, 0, "")
+
+    def load_telemetry(self) -> Dict:
+        """Returns persisted telemetry with safe defaults and computed days_active."""
+        data: Dict = {
+            "average_wpm": 0.0,
+            "best_wpm": 0,
+            "last_wpm": 0,
+            "last_words": 0,
+            "total_words": 0,
+            "total_sessions": 0,
+            "avg_initiation_seconds": 0.0,
+            "started_at": "",
+            "last_updated": "",
+        }
+        if os.path.exists(self.telemetry_file):
+            try:
+                with open(self.telemetry_file, "r", encoding="utf-8") as f:
+                    loaded = json.load(f)
+                    if isinstance(loaded, dict):
+                        data.update(loaded)
+            except Exception:
+                pass
+            if not str(data.get("started_at", "")).strip():
+                data["started_at"] = _infer_file_start_date(self.telemetry_file)
+        else:
+            data["started_at"] = datetime.now().strftime("%Y-%m-%d")
+
+        try:
+            start_dt = datetime.strptime(str(data["started_at"])[:10], "%Y-%m-%d").date()
+            data["days_active"] = max(1, (datetime.now().date() - start_dt).days + 1)
+        except Exception:
+            data["days_active"] = 1
+        # Never show 0 total_words when a real last_words count is already recorded
+        if int(data.get("total_words", 0)) == 0 and int(data.get("last_words", 0)) > 0:
+            data["total_words"] = int(data["last_words"])
+        return data
 
     def record_initiation_time(self, duration_sec: float) -> float:
         """

@@ -25,7 +25,7 @@ DEFAULT_DIRECT_NOTES_FILE = os.path.join(USER_CONFIG_DIR, "direct_notes.md")
 STATE_JSON_PATH = os.path.join(USER_CONFIG_DIR, "prompts.json")
 TELEMETRY_JSON_PATH = os.path.join(USER_CONFIG_DIR, "telemetry.json")
 
-APP_VERSION = "2026.12.26.6"
+APP_VERSION = "2026.12.26.7"
 
 DEFAULT_CONFIG = {
     # Audio & ducking
@@ -45,6 +45,8 @@ DEFAULT_CONFIG = {
     "max_saved_prompts": 5,
     "prompts_file": DEFAULT_PROMPTS_FILE,
     "direct_notes_file": DEFAULT_DIRECT_NOTES_FILE,
+    # Savings calculator (default: Wispr Flow Pro monthly USD price)
+    "comparison_monthly_cost_usd": 15.0,
     # Engine / fallback (internal)
     "use_embedded_cli": True,
     "antigravity_window_class": "antigravity.antigravity",
