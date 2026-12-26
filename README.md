@@ -1,7 +1,7 @@
 # Free Antigravity Voice Dictation
 
 ![Tested on](https://img.shields.io/badge/tested%20on-Linux%20Mint-87cf3e)
-![Version](https://img.shields.io/badge/version-2026--12--26.4-0ea5e9)
+![Version](https://img.shields.io/badge/version-2026--12--26.5-0ea5e9)
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776ab?logo=python&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-f59e0b)
 

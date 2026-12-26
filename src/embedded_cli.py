@@ -264,6 +264,80 @@ class EmbeddedCliClient:
             return False
 
 
+def _open_terminal_for_agy_login() -> bool:
+    """Opens a visible OS terminal on top running `agy` so the user can sign in."""
+    import shutil
+    agy_bin = find_agy_binary() or "agy"
+    if sys.platform == "darwin":
+        script = f'tell application "Terminal" to do script "{agy_bin}"'
+        res = subprocess.run(
+            ["osascript", "-e", script, "-e", 'tell application "Terminal" to activate'],
+            check=False,
+        )
+        return res.returncode == 0
+    if sys.platform == "win32":
+        subprocess.Popen(f'start "" cmd /k "{agy_bin}"', shell=True)
+        return True
+    # Linux: try native terminal emulators in order
+    candidates = [
+        ("gnome-terminal", ["gnome-terminal", "--", agy_bin]),
+        ("mate-terminal", ["mate-terminal", "-x", agy_bin]),
+        ("xfce4-terminal", ["xfce4-terminal", "-x", agy_bin]),
+        ("konsole", ["konsole", "-e", agy_bin]),
+        ("kitty", ["kitty", agy_bin]),
+        ("alacritty", ["alacritty", "-e", agy_bin]),
+        ("x-terminal-emulator", ["x-terminal-emulator", "-e", agy_bin]),
+        ("xterm", ["xterm", "-e", agy_bin]),
+    ]
+    for exe, cmd in candidates:
+        if shutil.which(exe):
+            try:
+                subprocess.Popen(cmd, start_new_session=True)
+                return True
+            except Exception:
+                continue
+    return False
+
+
+def _prompt_agy_login_dialog() -> None:
+    """Shows a native interactive Yes/No popup offering to launch terminal with `agy`."""
+    import shutil
+    title = "Sign In Required — Antigravity Voice"
+    msg = (
+        "Antigravity CLI (agy) needs you to sign in.\n\n"
+        "The signed-out background process has been stopped.\n"
+        "Open a terminal and run 'agy' now?\n\n"
+        "After signing in, press Right Alt again to start dictation."
+    )
+    accepted = False
+    if sys.platform.startswith("linux") and os.environ.get("DISPLAY") and shutil.which("zenity"):
+        res = subprocess.run(
+            [
+                "zenity", "--question",
+                f"--title={title}",
+                f"--text={msg}",
+                "--ok-label=Open Terminal",
+                "--cancel-label=Later",
+                "--width=400",
+            ],
+            check=False,
+        )
+        accepted = (res.returncode == 0)
+    else:
+        try:
+            import tkinter as tk
+            from tkinter import messagebox
+            root = tk.Tk()
+            root.withdraw()
+            root.attributes("-topmost", True)
+            accepted = bool(messagebox.askyesno(title, msg))
+            root.destroy()
+        except Exception:
+            accepted = False
+    if accepted:
+        _open_terminal_for_agy_login()
+
+
 class EmbeddedCliServer:
     """GTK3 OffscreenWindow + Vte.Terminal host controlled over a single-instance Unix socket."""
 
@@ -337,19 +411,16 @@ class EmbeddedCliServer:
             self._lock_fd = None
 
     def _on_contents_changed(self, _term) -> None:
-        if not self.ready and self.child_pid:
-            txt = self._read_text_gtk()
-            low = txt.lower()
-            if "for shortcuts" in low or "type your message" in low or "ask anything" in low:
-                self.ready = True
-                self._respawn_attempts = 0
+        if not self.ready and self.child_pid and not self.needs_login:
+            self._read_text_gtk()
 
     def _on_child_exited(self, _term, status: int) -> None:
         gen = self._spawn_gen
         print(f"[EmbeddedCLI] Child agy exited with status={status} (gen={gen})", flush=True)
         self.child_pid = None
         self.ready = False
-        if not self._shutting_down:
+        # Do not auto-respawn while waiting on user login; next Right Alt spawns fresh
+        if not self._shutting_down and not self.needs_login:
             delay_s = min(10, 2 ** min(self._respawn_attempts, 3))
             self._respawn_attempts += 1
 
@@ -377,6 +448,7 @@ class EmbeddedCliServer:
         my_gen = self._spawn_gen
         self.ready = False
         self.needs_login = False
+        self._login_notified = False
         self._login_since = None
         cwd = os.path.expanduser("~")
         try:
@@ -459,22 +531,19 @@ class EmbeddedCliServer:
                 now = time.monotonic()
                 if self._login_since is None:
                     self._login_since = now
-                # Only alert if the real signed-out screen persists >= 4s without the CLI prompt/footer
+                # Only prompt if the real signed-out screen persists >= 4s without the CLI prompt/footer
                 if (now - self._login_since) >= 4.0:
                     self.ready = False
                     self.needs_login = True
                     if not self._login_notified:
                         self._login_notified = True
-                        print("[EmbeddedCLI] ACTION REQUIRED: Antigravity CLI (agy) is signed out. Run `agy` in a terminal to sign in.", flush=True)
-                        try:
-                            import shutil, subprocess
-                            if shutil.which("notify-send"):
-                                subprocess.Popen(
-                                    ["notify-send", "-u", "critical", "Antigravity Voice", "Run 'agy' in a terminal once to sign in to Google Antigravity CLI."],
-                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
-                                )
-                        except Exception:
-                            pass
+                        stale_pid = self.child_pid
+                        self.child_pid = None
+                        self._spawn_gen += 1  # Prevent stale exit callback from respawning
+                        print("[EmbeddedCLI] ACTION REQUIRED: Antigravity CLI (agy) is signed out. Stopping stale process and prompting user.", flush=True)
+                        if stale_pid:
+                            threading.Thread(target=_kill_pid_group, args=(stale_pid, 1.0), daemon=True).start()
+                        threading.Thread(target=_prompt_agy_login_dialog, daemon=True).start()
             else:
                 self._login_since = None
             return txt

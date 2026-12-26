@@ -2,6 +2,9 @@
 
 Date-based versioning (`YYYY-MM-DD.N`) per `Project_Protocol.md`.
 
+## 2026-12-26.5 — Interactive Sign-In Popup & Stale Process Cleanup
+- When headless `agy` is confirmed signed out (`>= 4s` without `>` prompt + `? for shortcuts`), stops the stale background `agy` process (no auto-respawn loop) and shows an interactive `Open Terminal` / `Later` dialog (cross-platform: Linux `zenity`/terminal, macOS `Terminal.app`, Windows `cmd /k`). Next `Right Alt` press spawns a fresh headless `agy` automatically.
+
 ## 2026-12-26.4 — Eliminate False Signed-Out Notifications
 - Fixed `EmbeddedCliServer._read_text_gtk()` so it checks for the real CLI input prompt (`>`) + `? for shortcuts` footer first (preventing dictated text containing `"not signed in"` from ever triggering a login alert), matches the exact signed-out screen (`"you are currently not signed in"` AND `"select login method"`), and waits 4s before notifying.
 
