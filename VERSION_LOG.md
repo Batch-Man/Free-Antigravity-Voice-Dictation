@@ -2,6 +2,9 @@
 
 4-part date-based versioning (`YYYY.MM.DD.N`) per `Project_Protocol.md`.
 
+## 2026.12.26.10 — Simplify Stats Layout
+- Removed the redundant 4-column `By Hand / Fast Typing / Saved` banner card below the 3×2 KPI grid; `Time Spent` + `time saved` stays clean inside the KPI grid.
+
 ## 2026.12.26.9 — 3×2 KPI Grid, Time Spent/Saved & 20 Achievements
 - Balanced KPI scorecard to a symmetrical **3×2 grid** by adding **`Time Spent`** (`min` / `hrs` / `days` / `wks` / `mos` / `yrs` auto-scaling).
 - Added a dedicated **`Time Saved`** comparison card showing real speaking time vs hand-typing at **45 WPM** (average) and **80 WPM** (fast).

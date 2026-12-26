@@ -1613,29 +1613,6 @@ class SettingsAndAboutWindow(Gtk.Window):
         kpi_row2.attach(c_days, 1, 0, 1, 1)
         kpi_row2.attach(c_spent, 2, 0, 1, 1)
 
-        # 1b. Time Saved Breakdown Card (vs 45 WPM avg & 80 WPM fast typing)
-        ts_card = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-        ts_card.get_style_context().add_class("kpi-card")
-        ts_card.set_homogeneous(True)
-        self.stats_content.pack_start(ts_card, False, False, 0)
-
-        for lbl_txt, val_txt, val_cls in [
-            ("By Hand (45 WPM)", format_duration_smart(type_45_mins), "kpi-sub"),
-            ("Fast Typing (80 WPM)", format_duration_smart(type_80_mins), "kpi-sub"),
-            ("Saved vs Avg", time_saved_str, "savings-highlight"),
-            ("Saved vs Fast", time_saved_fast_str, "savings-highlight"),
-        ]:
-            col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-            lt = Gtk.Label(label=lbl_txt.upper())
-            lt.get_style_context().add_class("kpi-label")
-            lt.set_xalign(0.0)
-            col.pack_start(lt, False, False, 0)
-            lv = Gtk.Label(label=val_txt)
-            lv.get_style_context().add_class("setting-title" if val_cls == "kpi-sub" else "savings-highlight")
-            lv.set_xalign(0.0)
-            col.pack_start(lv, False, False, 0)
-            ts_card.pack_start(col, True, True, 0)
-
         # 2. Savings Calculator Card
         h_sav = Gtk.Label(label="💰 Savings Calculator")
         h_sav.get_style_context().add_class("micro-header")
