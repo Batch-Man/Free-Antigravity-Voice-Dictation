@@ -2,6 +2,9 @@
 
 Date-based versioning (`YYYY-MM-DD.N`) per `Project_Protocol.md`.
 
+## 2026-12-26.3 — Auto-Restart Signed-Out Headless `agy`
+- `EmbeddedCliClient.ensure_running()` now automatically restarts `agy` whenever `ping` reports `needs_login: true` and returns `false` instead of falsely logging `ready=True`. After signing in via any terminal, the next `Right Alt` press picks up the new login automatically.
+
 ## 2026-12-26.2 — Boot Auth & Signed-Out `agy` Detection
 - Added `XAUTHORITY=%h/.Xauthority` and `PATH=%h/.local/bin:...` to `systemd/antigravity_voice.service` and `install.py` to prevent cold-boot `MIT-MAGIC-COOKIE` failure.
 - Added signed-out `agy` detection (`needs_login: true` in `ping`, clear journal log, one-time desktop `notify-send` alert) so headless CLI never fails silently when Google login expires.

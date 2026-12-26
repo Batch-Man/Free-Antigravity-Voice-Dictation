@@ -206,17 +206,20 @@ class EmbeddedCliClient:
         """Single-lock ensure: guarantees server is running and `agy` is alive inside it."""
         with self._start_lock:
             info = self.ping()
-            if info and info.get("alive"):
+            if info and info.get("alive") and not info.get("needs_login"):
                 return True
-            if info and not info.get("alive"):
+            if info and (not info.get("alive") or info.get("needs_login")):
                 self.restart_cli()
                 deadline = time.monotonic() + wait_ready_s
                 while time.monotonic() < deadline:
                     st = self.ping()
                     if st and st.get("alive") and st.get("ready"):
                         return True
+                    if st and st.get("needs_login") and (deadline - time.monotonic()) < (wait_ready_s - 4.0):
+                        return False
                     time.sleep(0.08)
-                return self.is_alive()
+                st = self.ping()
+                return bool(st and st.get("alive") and not st.get("needs_login"))
 
             if time.monotonic() - self._last_spawn_fail < 2.0:
                 return False
@@ -254,7 +257,8 @@ class EmbeddedCliClient:
                     return True
                 time.sleep(0.08)
 
-            if self.is_alive():
+            st = self.ping()
+            if st and st.get("alive") and not st.get("needs_login"):
                 return True
             self._last_spawn_fail = time.monotonic()
             return False
