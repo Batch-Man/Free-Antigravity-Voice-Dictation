@@ -279,6 +279,8 @@ class EmbeddedCliServer:
         self.child_pid: Optional[int] = None
         self._spawn_gen = 0
         self.ready = False
+        self.needs_login = False
+        self._login_notified = False
         self._stop_event = threading.Event()
         self._server_sock: Optional[socket.socket] = None
         self._respawn_attempts = 0
@@ -369,6 +371,7 @@ class EmbeddedCliServer:
         self._spawn_gen += 1
         my_gen = self._spawn_gen
         self.ready = False
+        self.needs_login = False
         cwd = os.path.expanduser("~")
         try:
             from config import AGY_ARGS
@@ -426,8 +429,26 @@ class EmbeddedCliServer:
             end_col = max(0, cols - 1)
             res = self.term.get_text_range(start_row, 0, end_row, end_col, None)
             txt = res[0] if isinstance(res, tuple) else (res or "")
-            if txt and not self.ready and self.child_pid and "for shortcuts" in txt.lower():
+            low = txt.lower()
+            if txt and self.child_pid and ("not signed in" in low or "select login method" in low):
+                self.ready = False
+                self.needs_login = True
+                if not self._login_notified:
+                    self._login_notified = True
+                    print("[EmbeddedCLI] ACTION REQUIRED: Antigravity CLI (agy) is signed out. Run `agy` in a terminal to sign in.", flush=True)
+                    try:
+                        import shutil, subprocess
+                        if shutil.which("notify-send"):
+                            subprocess.Popen(
+                                ["notify-send", "-u", "critical", "Antigravity Voice", "Run 'agy' in a terminal once to sign in to Google Antigravity CLI."],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+                            )
+                    except Exception:
+                        pass
+            elif txt and not self.ready and self.child_pid and "for shortcuts" in low:
                 self.ready = True
+                self.needs_login = False
+                self._login_notified = False
                 self._respawn_attempts = 0
             return txt
         except Exception as e:
@@ -463,6 +484,7 @@ class EmbeddedCliServer:
                     "alive": bool(self.child_pid),
                     "pid": self.child_pid,
                     "ready": self.ready,
+                    "needs_login": self.needs_login,
                     "rows": int(self.term.get_row_count()),
                     "cols": int(self.term.get_column_count()),
                 },

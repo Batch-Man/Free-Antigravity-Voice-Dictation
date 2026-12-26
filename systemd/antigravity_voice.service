@@ -5,6 +5,8 @@ After=graphical-session.target
 [Service]
 Type=simple
 Environment=DISPLAY=:0
+Environment=XAUTHORITY=%h/.Xauthority
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
 Environment=PYTHONUNBUFFERED=1
 ExecStart=/usr/bin/python3 -u %h/Antigravity_Voice_Dictation/src/main.py --daemon
 Restart=always

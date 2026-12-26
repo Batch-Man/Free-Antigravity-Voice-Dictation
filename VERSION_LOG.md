@@ -2,6 +2,10 @@
 
 Date-based versioning (`YYYY-MM-DD.N`) per `Project_Protocol.md`.
 
+## 2026-12-26.2 — Boot Auth & Signed-Out `agy` Detection
+- Added `XAUTHORITY=%h/.Xauthority` and `PATH=%h/.local/bin:...` to `systemd/antigravity_voice.service` and `install.py` to prevent cold-boot `MIT-MAGIC-COOKIE` failure.
+- Added signed-out `agy` detection (`needs_login: true` in `ping`, clear journal log, one-time desktop `notify-send` alert) so headless CLI never fails silently when Google login expires.
+
 ## 2026-12-26.1 — Cleaned Settings, HUD-Matched UI/UX & Auto-Install Prompt
 - Removed obsolete/dead config keys (`target_mode`, `cli_window_title_regex`, `enable_animations`, `enable_cinematic_dimming`, `dimmer_opacity_percent`, `export_to_obsidian`, `prompts_file_obsidian`, `export_to_desktop`, `prompts_file_desktop`, `DEVTOOLS_PORT_FILE`) and synced `config/config.example.json`.
 - Removed the dead Screen Dimming radio/slider from Settings; made `main.py` honor `safety_countdown_seconds` and `enable_wpm_achievement` live.

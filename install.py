@@ -148,6 +148,8 @@ After=graphical-session.target
 [Service]
 Type=simple
 Environment=DISPLAY=:0
+Environment=XAUTHORITY=%h/.Xauthority
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
 Environment=PYTHONUNBUFFERED=1
 ExecStart={sys.executable} -u {MAIN_PY} --daemon
 Restart=always
