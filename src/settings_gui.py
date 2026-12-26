@@ -641,6 +641,31 @@ def _build_css(mode: str) -> str:
     return css
 
 
+def format_duration_smart(minutes: float) -> str:
+    """Formats duration using smart units: min -> hrs -> days -> wks -> mos -> yrs."""
+    m = max(0.0, float(minutes))
+    if m == 0:
+        return "0 min"
+    if m < 1.0:
+        return "<1 min"
+    if m < 60.0:
+        return f"{int(round(m))} min"
+    hrs = m / 60.0
+    if hrs < 24.0:
+        return f"{hrs:.1f} hrs"
+    days = hrs / 24.0
+    if days < 7.0:
+        return f"{days:.1f} days"
+    wks = days / 7.0
+    if wks < 4.345:
+        return f"{wks:.1f} wks"
+    mos = days / 30.4375
+    if mos < 12.0:
+        return f"{mos:.1f} mos"
+    yrs = days / 365.25
+    return f"{yrs:.1f} yrs"
+
+
 def _get_service_status_label() -> str:
     if sys.platform.startswith("linux"):
         try:
@@ -1540,8 +1565,13 @@ class SettingsAndAboutWindow(Gtk.Window):
         peak_mult = (best_wpm / 45.0) if best_wpm > 0 else 0.0
         sessions_per_day = total_sessions / max(1, days)
         words_per_day = total_words / max(1, days)
-        mins_saved = ((total_words / 45.0) - (total_words / avg_wpm)) if (total_words > 0 and avg_wpm > 45.0) else 0.0
-        time_saved_str = f"{mins_saved / 60.0:.1f} hrs saved" if mins_saved >= 60 else f"{int(round(max(0, mins_saved)))} min saved"
+        speak_mins = (total_words / avg_wpm) if (total_words > 0 and avg_wpm > 0) else 0.0
+        type_45_mins = (total_words / 45.0) if total_words > 0 else 0.0
+        type_80_mins = (total_words / 80.0) if total_words > 0 else 0.0
+        mins_saved = max(0.0, type_45_mins - speak_mins)
+        mins_saved_fast = max(0.0, type_80_mins - speak_mins)
+        time_saved_str = format_duration_smart(mins_saved)
+        time_saved_fast_str = format_duration_smart(mins_saved_fast)
 
         # 1. Zero-Duplication KPI Scorecard (Row 1: 3 cards | Row 2: 2 cards)
         kpi_row1 = Gtk.Grid()
@@ -1570,12 +1600,41 @@ class SettingsAndAboutWindow(Gtk.Window):
             "Best Speed", f"{best_wpm} WPM", f"Avg {avg_wpm:.0f} WPM · {speed_mult:.1f}× typing" if avg_wpm > 0 else "No sessions yet", "kpi-value"
         )
         c_days, _, _ = self._make_kpi_card("Active Span", day_lbl, f"Since {started_at}", "kpi-value")
+        c_spent, _, _ = self._make_kpi_card(
+            "Time Spent", format_duration_smart(speak_mins),
+            f"{format_duration_smart(mins_saved)} saved" if total_words > 0 else "Starts next dictation",
+            "kpi-value-accent"
+        )
 
         kpi_row1.attach(c_words, 0, 0, 1, 1)
         kpi_row1.attach(c_saved, 1, 0, 1, 1)
         kpi_row1.attach(c_sess, 2, 0, 1, 1)
         kpi_row2.attach(c_best, 0, 0, 1, 1)
         kpi_row2.attach(c_days, 1, 0, 1, 1)
+        kpi_row2.attach(c_spent, 2, 0, 1, 1)
+
+        # 1b. Time Saved Breakdown Card (vs 45 WPM avg & 80 WPM fast typing)
+        ts_card = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        ts_card.get_style_context().add_class("kpi-card")
+        ts_card.set_homogeneous(True)
+        self.stats_content.pack_start(ts_card, False, False, 0)
+
+        for lbl_txt, val_txt, val_cls in [
+            ("By Hand (45 WPM)", format_duration_smart(type_45_mins), "kpi-sub"),
+            ("Fast Typing (80 WPM)", format_duration_smart(type_80_mins), "kpi-sub"),
+            ("Saved vs Avg", time_saved_str, "savings-highlight"),
+            ("Saved vs Fast", time_saved_fast_str, "savings-highlight"),
+        ]:
+            col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            lt = Gtk.Label(label=lbl_txt.upper())
+            lt.get_style_context().add_class("kpi-label")
+            lt.set_xalign(0.0)
+            col.pack_start(lt, False, False, 0)
+            lv = Gtk.Label(label=val_txt)
+            lv.get_style_context().add_class("setting-title" if val_cls == "kpi-sub" else "savings-highlight")
+            lv.set_xalign(0.0)
+            col.pack_start(lv, False, False, 0)
+            ts_card.pack_start(col, True, True, 0)
 
         # 2. Savings Calculator Card
         h_sav = Gtk.Label(label="💰 Savings Calculator")
@@ -1640,7 +1699,7 @@ class SettingsAndAboutWindow(Gtk.Window):
         pace_card.pack_start(self._make_pace_row("Your Average", avg_wpm, max_wpm, "pace-bar-accent", note=f"{speed_mult:.1f}×" if speed_mult > 0 else ""), False, False, 0)
         pace_card.pack_start(self._make_pace_row("Your Best", best_wpm, max_wpm, "pace-bar-ok", note=f"{peak_mult:.1f}×" if peak_mult > 0 else ""), False, False, 0)
 
-        time_txt = f"Estimated time vs 45 WPM typing: {time_saved_str}" if total_words > 0 else "Word counter starts tracking from your next dictation."
+        time_txt = f"Speaking at {avg_wpm:.0f} WPM saves {time_saved_str} vs average hand typing." if total_words > 0 else "Word counter tracks speaking time from your next dictation."
         time_lbl = Gtk.Label(label=time_txt)
         time_lbl.get_style_context().add_class("kpi-sub")
         time_lbl.set_xalign(0.0)
@@ -1665,14 +1724,30 @@ class SettingsAndAboutWindow(Gtk.Window):
         self.stats_content.pack_start(ach_grid, False, False, 0)
 
         milestones = [
-            ("🎯 First Words", total_sessions >= 1, "Getting started", f"{max(0, 1 - total_sessions)} left"),
-            ("🔥 100 Sessions", total_sessions >= 100, "Daily habit", f"{max(0, 100 - total_sessions)} left"),
-            ("👑 1K Sessions", total_sessions >= 1000, "Power user", f"{max(0, 1000 - total_sessions)} left"),
-            ("⚡ 150+ WPM", best_wpm >= 150, "Cruising speed", f"{max(0, 150 - best_wpm)} WPM left"),
-            ("🏆 250+ WPM", best_wpm >= 250, "Elite pace", f"{max(0, 250 - best_wpm)} WPM left"),
-            ("📝 1K Words", total_words >= 1000, "First essay", f"{max(0, 1000 - total_words):,} left"),
-            ("📚 10K Words", total_words >= 10000, "Mini book", f"{max(0, 10000 - total_words):,} left"),
-            ("🚀 100K Words", total_words >= 100000, "Novel club", f"{max(0, 100000 - total_words):,} left"),
+            # Sessions (6)
+            ("🎯 First Words", total_sessions >= 1, "First dictation", f"{max(0, 1 - total_sessions)} left"),
+            ("✨ Warm-Up", total_sessions >= 10, "10 sessions", f"{max(0, 10 - total_sessions)} left"),
+            ("🔥 Daily Habit", total_sessions >= 100, "100 sessions", f"{max(0, 100 - total_sessions)} left"),
+            ("🛠️ Regular", total_sessions >= 500, "500 sessions", f"{max(0, 500 - total_sessions)} left"),
+            ("👑 Power User", total_sessions >= 1000, "1K sessions", f"{max(0, 1000 - total_sessions):,} left"),
+            ("🏛️ Legend", total_sessions >= 5000, "5K sessions", f"{max(0, 5000 - total_sessions):,} left"),
+            # Words (6)
+            ("💬 First Paragraph", total_words >= 100, "100 words", f"{max(0, 100 - total_words):,} left"),
+            ("📝 First Essay", total_words >= 1000, "1K words", f"{max(0, 1000 - total_words):,} left"),
+            ("📚 Short Story", total_words >= 10000, "10K words", f"{max(0, 10000 - total_words):,} left"),
+            ("📖 Novella", total_words >= 50000, "50K words", f"{max(0, 50000 - total_words):,} left"),
+            ("🚀 Novel Club", total_words >= 100000, "100K words", f"{max(0, 100000 - total_words):,} left"),
+            ("🌌 Half Million", total_words >= 500000, "500K words", f"{max(0, 500000 - total_words):,} left"),
+            # Speed (4)
+            ("💨 Brisk Speaker", best_wpm >= 120, "120+ WPM", f"{max(0, 120 - best_wpm)} WPM left"),
+            ("⚡ Cruising Speed", best_wpm >= 150, "150+ WPM", f"{max(0, 150 - best_wpm)} WPM left"),
+            ("🚄 Rocket Voice", best_wpm >= 200, "200+ WPM", f"{max(0, 200 - best_wpm)} WPM left"),
+            ("🏆 Elite Pace", best_wpm >= 250, "250+ WPM", f"{max(0, 250 - best_wpm)} WPM left"),
+            # Span & Time Saved (4)
+            ("📅 Week One", days >= 7, "7 active days", f"{max(0, 7 - days)}d left"),
+            ("🗓️ Month Club", days >= 30, "30 active days", f"{max(0, 30 - days)}d left"),
+            ("💎 Quarter Year", days >= 90, "90 active days", f"{max(0, 90 - days)}d left"),
+            ("⏱️ Hour Reclaimed", mins_saved >= 60.0, "1 hr saved", f"{max(1, int(round(60.0 - mins_saved)))}m left"),
         ]
         unlocked_cnt = sum(1 for m in milestones if m[1])
         ach_count_lbl.set_text(f"{unlocked_cnt} / {len(milestones)} unlocked")

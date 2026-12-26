@@ -25,7 +25,7 @@ DEFAULT_DIRECT_NOTES_FILE = os.path.join(USER_CONFIG_DIR, "direct_notes.md")
 STATE_JSON_PATH = os.path.join(USER_CONFIG_DIR, "prompts.json")
 TELEMETRY_JSON_PATH = os.path.join(USER_CONFIG_DIR, "telemetry.json")
 
-APP_VERSION = "2026.12.26.8"
+APP_VERSION = "2026.12.26.9"
 
 DEFAULT_CONFIG = {
     # Audio & ducking

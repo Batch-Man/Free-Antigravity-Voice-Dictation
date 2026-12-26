@@ -2,6 +2,11 @@
 
 4-part date-based versioning (`YYYY.MM.DD.N`) per `Project_Protocol.md`.
 
+## 2026.12.26.9 — 3×2 KPI Grid, Time Spent/Saved & 20 Achievements
+- Balanced KPI scorecard to a symmetrical **3×2 grid** by adding **`Time Spent`** (`min` / `hrs` / `days` / `wks` / `mos` / `yrs` auto-scaling).
+- Added a dedicated **`Time Saved`** comparison card showing real speaking time vs hand-typing at **45 WPM** (average) and **80 WPM** (fast).
+- Expanded **Achievements** from 8 to **20** milestones across sessions, words, speaking speed, active span, and time saved.
+
 ## 2026.12.26.8 — Whole-Dollar Savings, Sessions Card & Click-to-Mute Docs
 - Switched `Money Saved` to whole-dollar billed months (`ceil(days / 30) * monthly_cost`, e.g. 49 days = 2 months = `$30`), with zero duplicated metrics across KPI cards.
 - Gave `Total Sessions` its own KPI card (with invocations/day), added words/day on `Total Words`, and cleaned `Active Span` to show days + start date only.
