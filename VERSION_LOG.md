@@ -2,6 +2,10 @@
 
 4-part date-based versioning (`YYYY.MM.DD.N`) per `Project_Protocol.md`.
 
+## 2026.12.26.13 — Double-Escape CLI Prompt Clear Fix
+- Added shared `_force_clear_cli_prompt()` using verified **double-Escape** in Antigravity CLI so pressing `Escape` during dictation (or live-typing stop / fresh start) cleanly wipes single- and multi-line leftover text instead of leaking into the next session.
+- Keeps single `clear_terminal_prompt()` only as a last-resort fallback if text still remains after 3 verified Escape passes.
+
 ## 2026.12.26.12 — Redesigned About Tab & Kvc Credits
 - Redesigned **About** tab using the `Stats` card grid protocol with warmer, human-first copy.
 - Flipped **Keyboard Shortcuts** table so the **action/description sits on the left** and the **shortcut pill sits on the right** (including `Click HUD / Ctrl + Alt + M` for mute).

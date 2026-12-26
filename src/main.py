@@ -1135,6 +1135,35 @@ def finalize_cli_on_enter(saved_volume=None):
         except RuntimeError:
             pass
 
+def _force_clear_cli_prompt(stop_recording_first: bool = False) -> None:
+    """Stops active recording (if any) and clears Antigravity CLI prompt buffer.
+    In agy CLI, single Escape stops recording or arms clear; double Escape wipes
+    even multi-line wrapped text cleanly. Verifies the prompt snapshot is empty."""
+    try:
+        if stop_recording_first or adapter.is_terminal_recording():
+            adapter.send_escape()
+            time.sleep(0.08)
+
+        for _ in range(3):
+            snap = adapter.get_terminal_snapshot()
+            has_text = bool((snap.get("prompt_text") or "").strip())
+            still_rec = bool(snap.get("is_recording"))
+            if not has_text and not still_rec:
+                return
+            adapter.send_escape()
+            time.sleep(0.08)
+            adapter.send_escape()
+            time.sleep(0.08)
+
+        snap = adapter.get_terminal_snapshot()
+        if (snap.get("prompt_text") or "").strip():
+            suppress_synthetic(0.45)
+            adapter.clear_terminal_prompt()
+            time.sleep(0.04)
+    except Exception as e:
+        print(f"[Voice Trigger] Prompt clear warning: {e}", flush=True)
+
+
 def abort_cli_dictation():
     """Called when user presses Escape during active dictation (any mode).
     Silently saves any captured text into recent_prompts.txt, NEVER pastes,
@@ -1152,14 +1181,12 @@ def abort_cli_dictation():
         if _recording_monitor_thread and _recording_monitor_thread.is_alive() and threading.current_thread() is not _recording_monitor_thread:
             _recording_monitor_thread.join(timeout=0.5)
 
-        # Grab any text already dictated, stop recording, and clear CLI buffer
+        # Grab any text already dictated, stop recording, and clear CLI buffer via double-Escape
         captured_text = ""
         try:
             snap = adapter.get_terminal_snapshot()
             captured_text = (snap.get("prompt_text") or "").strip()
-            adapter.send_escape()
-            time.sleep(0.03)
-            adapter.clear_terminal_prompt()
+            _force_clear_cli_prompt(stop_recording_first=True)
         except Exception as e:
             print(f"[Voice Trigger] Escape cleanup warning: {e}", flush=True)
 
@@ -1262,15 +1289,8 @@ def _start_universal_dictation_inner(force_realtime: Optional[bool] = None, is_n
         return False
 
     time.sleep(0.03)
-    # Cancel any hanging recording session in CLI from earlier
-    if adapter.is_terminal_recording():
-        adapter.send_escape()
-        time.sleep(0.03)
-
-    # Always ensure terminal prompt buffer is 100% clean before starting new dictation
-    suppress_synthetic(0.45)
-    adapter.clear_terminal_prompt()
-    time.sleep(0.03)
+    # Cancel any hanging recording session and wipe leftover CLI prompt via double-Escape
+    _force_clear_cli_prompt(stop_recording_first=False)
 
     saved_vol = adapter.get_master_volume()
     if saved_vol is None:
@@ -1393,19 +1413,11 @@ def stop_universal_dictation(saved_volume=None, origin_window=None) -> bool:
             if _live_typer:
                 _live_typer.flush_and_stop()
 
-            # 4. Under-the-hood CLI cleanup: Focus CLI and send Escape to abort recording & clear buffer!
+            # 4. Under-the-hood CLI cleanup: Focus CLI and send double-Escape to abort recording & clear buffer!
             try:
                 adapter.ensure_cli_focused()
                 time.sleep(0.04)
-                adapter.send_escape()
-                time.sleep(0.04)
-                if adapter.is_terminal_recording():
-                    adapter.send_escape()
-                    time.sleep(0.04)
-                # Ensure the CLI prompt buffer is completely emptied so it never pollutes the next session
-                suppress_synthetic(0.45)
-                adapter.clear_terminal_prompt()
-                time.sleep(0.02)
+                _force_clear_cli_prompt(stop_recording_first=True)
             except Exception as e:
                 print(f"[RealTime Stop] Error sending Escape to CLI: {e}", flush=True)
             finally:
