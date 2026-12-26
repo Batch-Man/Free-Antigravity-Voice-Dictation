@@ -1,7 +1,7 @@
 # Free Antigravity Voice Dictation
 
 ![Tested on](https://img.shields.io/badge/tested%20on-Linux%20Mint-87cf3e)
-![Version](https://img.shields.io/badge/version-2026--12--26.5-0ea5e9)
+![Version](https://img.shields.io/badge/version-2026.12.26.6-0ea5e9)
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776ab?logo=python&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-f59e0b)
 
@@ -56,6 +56,9 @@ Click or read anywhere while talking — just leave your **cursor inside the tex
 Found a bug or want something improved? [Open an Issue](https://github.com/Batch-Man/Free-Antigravity-Voice-Dictation/issues/new/choose).
 
 Include your OS, desktop environment, and short steps to reproduce. For security issues, see [SECURITY.md](SECURITY.md).
+
+## Credits
+Thanks to **Google** for offering the **Google AI Pro trial** — this entire project was built with it and made everyday voice dictation possible on low-spec hardware.
 
 ## Links
 - [VERSION_LOG.md](VERSION_LOG.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [requirements.txt](requirements.txt) · [LICENSE](LICENSE)

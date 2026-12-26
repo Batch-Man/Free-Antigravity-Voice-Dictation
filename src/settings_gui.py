@@ -155,7 +155,6 @@ window.obsidian-window {
     background-color: @tab_active_bg@;
     color: @text_primary@;
     font-weight: 600;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
 }
 
 /* Header Pills & Theme Toggle */
@@ -190,8 +189,8 @@ window.obsidian-window {
 .micro-header {
     font-size: 11.5px;
     font-weight: 700;
-    letter-spacing: 0.7px;
-    color: @text_muted@;
+    letter-spacing: 0.8px;
+    color: @section_fg@;
     margin-top: 8px;
     margin-bottom: 4px;
     margin-left: 4px;
@@ -202,6 +201,7 @@ window.obsidian-window {
     background-color: @card_bg@;
     border: 1px solid @border_main@;
     border-radius: 14px;
+    box-shadow: @card_shadow@;
 }
 
 .settings-row {
@@ -285,6 +285,7 @@ scale slider {
     border: 1px solid @border_main@;
     border-radius: 14px;
     padding: 16px 20px;
+    box-shadow: @card_shadow@;
 }
 
 .about-hero-title {
@@ -448,25 +449,28 @@ scrollbar trough {
 
 TOKENS_DARK = {
     "text_primary": "#f5f7fc",
-    "text_muted": "#9aa7bc",
+    "text_muted": "#a8b6cc",
+    "section_fg": "#cbd5e1",
     "accent": "#38bdf8",
     "ok_fg": "#33eb8c",
-    "ok_bg": "rgba(51, 235, 140, 0.12)",
-    "card_bg": "rgba(255, 255, 255, 0.045)",
-    "inset_bg": "rgba(0, 0, 0, 0.28)",
-    "border_main": "rgba(255, 255, 255, 0.10)",
-    "border_subtle": "rgba(255, 255, 255, 0.06)",
-    "pill_bg": "rgba(255, 255, 255, 0.08)",
-    "pill_border": "rgba(255, 255, 255, 0.14)",
-    "pill_fg": "#c8d3e8",
-    "ctrl_hover": "rgba(255, 255, 255, 0.10)",
-    "tab_active_bg": "rgba(255, 255, 255, 0.14)",
-    "switch_off": "rgba(255, 255, 255, 0.18)",
+    "ok_bg": "rgba(51, 235, 140, 0.14)",
+    "card_bg": "rgba(255, 255, 255, 0.07)",
+    "inset_bg": "rgba(0, 0, 0, 0.34)",
+    "border_main": "rgba(255, 255, 255, 0.18)",
+    "border_subtle": "rgba(255, 255, 255, 0.11)",
+    "pill_bg": "rgba(255, 255, 255, 0.10)",
+    "pill_border": "rgba(255, 255, 255, 0.18)",
+    "pill_fg": "#d6e0f0",
+    "ctrl_hover": "rgba(255, 255, 255, 0.13)",
+    "tab_active_bg": "#2c3648",
+    "switch_off": "rgba(255, 255, 255, 0.22)",
+    "card_shadow": "0 2px 10px rgba(0, 0, 0, 0.30)",
 }
 
 TOKENS_LIGHT = {
     "text_primary": "#0f172a",
     "text_muted": "#475569",
+    "section_fg": "#334155",
     "accent": "#0369a1",
     "ok_fg": "#047857",
     "ok_bg": "rgba(4, 120, 87, 0.10)",
@@ -480,6 +484,7 @@ TOKENS_LIGHT = {
     "ctrl_hover": "rgba(15, 23, 42, 0.08)",
     "tab_active_bg": "#ffffff",
     "switch_off": "rgba(15, 23, 42, 0.20)",
+    "card_shadow": "0 1px 4px rgba(15, 23, 42, 0.06)",
 }
 
 
@@ -573,10 +578,10 @@ class SettingsAndAboutWindow(Gtk.Window):
             return
         if self.theme_mode == "light":
             self.btn_theme.set_tooltip_text("Switch to Dark Mode")
-            self.lbl_theme_icon.set_text("Dark")
+            self.lbl_theme_icon.set_text("🌙")
         else:
             self.btn_theme.set_tooltip_text("Switch to Light Mode")
-            self.lbl_theme_icon.set_text("Light")
+            self.lbl_theme_icon.set_text("☀️")
 
     def _on_toggle_theme(self, widget):
         self.theme_mode = "light" if self.theme_mode == "dark" else "dark"
@@ -704,7 +709,7 @@ class SettingsAndAboutWindow(Gtk.Window):
         header_bar.pack_end(self.btn_theme, False, False, 4)
 
         self.tab_buttons = []
-        tabs = [("Settings", 0), ("Recent Prompts", 1), ("About", 2)]
+        tabs = [("⚙️ Settings", 0), ("📜 Recent Prompts", 1), ("ℹ️ About", 2)]
         for label, idx in tabs:
             btn = Gtk.Button(label=label)
             btn.get_style_context().add_class("segment-btn")
@@ -953,10 +958,10 @@ class SettingsAndAboutWindow(Gtk.Window):
         ctx.remove_class("save-status-err")
         if success:
             ctx.add_class("save-status-ok")
-            self.lbl_save_status.set_text("Saved")
+            self.lbl_save_status.set_text("✓ Saved")
         else:
             ctx.add_class("save-status-err")
-            self.lbl_save_status.set_text("Error saving config")
+            self.lbl_save_status.set_text("✗ Error saving config")
 
         if self._save_clear_timer_id:
             GLib.source_remove(self._save_clear_timer_id)
@@ -1053,19 +1058,19 @@ class SettingsAndAboutWindow(Gtk.Window):
 
         ts = item.get("timestamp", "")
         ts_short = ts.split(" ")[-1] if " " in ts else ts
-        ts_lbl = Gtk.Label(label=ts_short)
+        ts_lbl = Gtk.Label(label=f"🕒 {ts_short}")
         ts_lbl.get_style_context().add_class("badge-timestamp")
         meta_row.pack_start(ts_lbl, False, False, 0)
 
         wpm = item.get("wpm", 0)
         if wpm > 0:
-            wpm_lbl = Gtk.Label(label=f"{wpm} WPM")
+            wpm_lbl = Gtk.Label(label=f"⚡ {wpm} WPM")
             wpm_lbl.get_style_context().add_class("badge-wpm")
             meta_row.pack_start(wpm_lbl, False, False, 0)
 
         wc = item.get("word_count", 0)
         if wc > 0:
-            wc_lbl = Gtk.Label(label=f"{wc} words")
+            wc_lbl = Gtk.Label(label=f"📝 {wc} words")
             wc_lbl.get_style_context().add_class("badge-words")
             meta_row.pack_start(wc_lbl, False, False, 0)
 
@@ -1074,7 +1079,7 @@ class SettingsAndAboutWindow(Gtk.Window):
         # "Copy & Arm (10s)" CTA Button
         raw_text = item.get("text", "")
         cd = int(self.config_data.get("safety_countdown_seconds", 10))
-        btn_arm = Gtk.Button(label=f"Copy & Arm ({cd}s)")
+        btn_arm = Gtk.Button(label=f"⚡ Copy & Arm ({cd}s)")
         btn_arm.get_style_context().add_class("btn-arm-action")
         btn_arm.connect("clicked", lambda w, it=item: self._on_copy_and_arm(w, it))
         meta_row.pack_end(btn_arm, False, False, 0)
@@ -1170,7 +1175,7 @@ class SettingsAndAboutWindow(Gtk.Window):
                 if self._hud_countdown_stop.is_set():
                     return
                 # Update button label on GTK main thread
-                GLib.idle_add(button.set_label, f"Armed ({sec}s)")
+                GLib.idle_add(button.set_label, f"✓ Armed ({sec}s)")
 
                 # Update bottom HUD stdin with pasted countdown
                 if self._hud_subproc and self._hud_subproc.poll() is None and self._hud_subproc.stdin:
@@ -1327,7 +1332,23 @@ class SettingsAndAboutWindow(Gtk.Window):
             row.pack_start(text_vbox, True, True, 4)
             keys_card.pack_start(row, False, False, 0)
 
-        # 4. Runtime & Config Info Card
+        # 4. Credits Card
+        h_cred = Gtk.Label(label="CREDITS")
+        h_cred.get_style_context().add_class("micro-header")
+        h_cred.set_xalign(0.0)
+        content.pack_start(h_cred, False, False, 0)
+
+        cred_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        cred_card.get_style_context().add_class("history-card")
+        content.pack_start(cred_card, False, False, 0)
+
+        cred_lbl = Gtk.Label(label="Thanks to Google for offering the Google AI Pro trial — this project was built with it.")
+        cred_lbl.get_style_context().add_class("about-item-desc")
+        cred_lbl.set_line_wrap(True)
+        cred_lbl.set_xalign(0.0)
+        cred_card.pack_start(cred_lbl, False, False, 0)
+
+        # 5. Runtime & Config Info Card
         meta_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
         meta_box.set_margin_top(4)
 

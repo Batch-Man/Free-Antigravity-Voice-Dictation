@@ -1,24 +1,30 @@
 # Version Log
 
-Date-based versioning (`YYYY-MM-DD.N`) per `Project_Protocol.md`.
+4-part date-based versioning (`YYYY.MM.DD.N`) per `Project_Protocol.md`.
 
-## 2026-12-26.5 — Interactive Sign-In Popup & Stale Process Cleanup
+## 2026.12.26.6 — 4-Part Versioning, Dark Mode Contrast, Emojis & Credits
+- Switched version format from hyphenated `YYYY-MM-DD.N` to 4-part dot notation `YYYY.MM.DD.N`.
+- Restored emojis across Settings tabs, theme toggle, history badges, and save/arm status labels.
+- Sharpened Dark Mode card backgrounds, outer borders, row dividers, and section headers for clear visual separation.
+- Added concise Credits thanking Google for the Google AI Pro trial in `README.md` and the About tab.
+
+## 2026.12.26.5 — Interactive Sign-In Popup & Stale Process Cleanup
 - When headless `agy` is confirmed signed out (`>= 4s` without `>` prompt + `? for shortcuts`), stops the stale background `agy` process (no auto-respawn loop) and shows an interactive `Open Terminal` / `Later` dialog (cross-platform: Linux `zenity`/terminal, macOS `Terminal.app`, Windows `cmd /k`). Next `Right Alt` press spawns a fresh headless `agy` automatically.
 
-## 2026-12-26.4 — Eliminate False Signed-Out Notifications
+## 2026.12.26.4 — Eliminate False Signed-Out Notifications
 - Fixed `EmbeddedCliServer._read_text_gtk()` so it checks for the real CLI input prompt (`>`) + `? for shortcuts` footer first (preventing dictated text containing `"not signed in"` from ever triggering a login alert), matches the exact signed-out screen (`"you are currently not signed in"` AND `"select login method"`), and waits 4s before notifying.
 
-## 2026-12-26.3 — Auto-Restart Signed-Out Headless `agy`
+## 2026.12.26.3 — Auto-Restart Signed-Out Headless `agy`
 - `EmbeddedCliClient.ensure_running()` now automatically restarts `agy` whenever `ping` reports `needs_login: true` and returns `false` instead of falsely logging `ready=True`. After signing in via any terminal, the next `Right Alt` press picks up the new login automatically.
 
-## 2026-12-26.2 — Boot Auth & Signed-Out `agy` Detection
+## 2026.12.26.2 — Boot Auth & Signed-Out `agy` Detection
 - Added `XAUTHORITY=%h/.Xauthority` and `PATH=%h/.local/bin:...` to `systemd/antigravity_voice.service` and `install.py` to prevent cold-boot `MIT-MAGIC-COOKIE` failure.
-- Added signed-out `agy` detection (`needs_login: true` in `ping`, clear journal log, one-time desktop `notify-send` alert) so headless CLI never fails silently when Google login expires.
+- Added signed-out `agy` detection (`needs_login: true` in `ping`, clear journal log, one-time desktop alert) so headless CLI never fails silently when Google login expires.
 
-## 2026-12-26.1 — Cleaned Settings, HUD-Matched UI/UX & Auto-Install Prompt
+## 2026.12.26.1 — Cleaned Settings, HUD-Matched UI/UX & Auto-Install Prompt
 - Removed obsolete/dead config keys (`target_mode`, `cli_window_title_regex`, `enable_animations`, `enable_cinematic_dimming`, `dimmer_opacity_percent`, `export_to_obsidian`, `prompts_file_obsidian`, `export_to_desktop`, `prompts_file_desktop`, `DEVTOOLS_PORT_FILE`) and synced `config/config.example.json`.
 - Removed the dead Screen Dimming radio/slider from Settings; made `main.py` honor `safety_countdown_seconds` and `enable_wpm_achievement` live.
-- Rebuilt `src/settings_gui.py` CSS with one shared `CSS_BASE` + HUD-matched dark/light token sets, readable typography (`22/14/13/12px`), WCAG AA contrast, proper Linux/Windows window controls, live service status check, and clean emoji-free chrome.
+- Rebuilt `src/settings_gui.py` CSS with one shared `CSS_BASE` + HUD-matched dark/light token sets, readable typography (`22/14/13/12px`), WCAG AA contrast, proper Linux/Windows window controls, and live service status check.
 - Updated `install.py` to detect `agy` and prompt Yes/No before installing (without editing `~/.bashrc`), refreshed `README.md`, added `.github/ISSUE_TEMPLATE/`, `CONTRIBUTING.md`, and `SECURITY.md`.
 
 ## v2.0.0 — Embedded Headless Engine & Polish
