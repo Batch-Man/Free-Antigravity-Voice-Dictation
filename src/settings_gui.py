@@ -1781,19 +1781,21 @@ class SettingsAndAboutWindow(Gtk.Window):
     # About Tab (Real Architecture & System Mechanics)
     # --------------------------------------------------------------------------
     def _build_about_page(self) -> Gtk.Widget:
+        import webbrowser
+
         scroll = Gtk.ScrolledWindow()
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
 
-        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         content.set_margin_start(24)
         content.set_margin_end(24)
-        content.set_margin_top(18)
+        content.set_margin_top(16)
         content.set_margin_bottom(22)
         scroll.add(content)
 
-        # 1. Hero Header Card
-        hero_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        hero_card.get_style_context().add_class("history-card")
+        # 1. Hero Card (Stats-matched surface)
+        hero_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        hero_card.get_style_context().add_class("kpi-card")
         content.pack_start(hero_card, False, False, 0)
 
         hero_title = Gtk.Label(label="Free Antigravity Voice Dictation")
@@ -1802,49 +1804,46 @@ class SettingsAndAboutWindow(Gtk.Window):
         hero_title.set_xalign(0.0)
         hero_card.pack_start(hero_title, False, False, 0)
 
-        hero_sub = Gtk.Label(label="Talk faster than you type. Free, lightweight dictation for everyday PCs.")
+        hero_sub = Gtk.Label(label="Just talk — your words land right where your cursor is. Free, light, and built for everyday PCs.")
         hero_sub.get_style_context().add_class("about-hero-sub")
         hero_sub.set_line_wrap(True)
         hero_sub.set_xalign(0.0)
         hero_card.pack_start(hero_sub, False, False, 0)
 
-        # 2. Section Header: HOW IT WORKS
-        h_arch = Gtk.Label(label="Why It Feels Easy")
-        h_arch.get_style_context().add_class("micro-header")
-        h_arch.set_xalign(0.0)
-        content.pack_start(h_arch, False, False, 0)
+        # 2. 2x2 Human Highlights Grid (matching Stats KPI card rhythm)
+        h_why = Gtk.Label(label="✨ Why People Love It")
+        h_why.get_style_context().add_class("micro-header")
+        h_why.set_xalign(0.0)
+        content.pack_start(h_why, False, False, 0)
 
-        arch_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-        arch_card.get_style_context().add_class("history-card")
-        content.pack_start(arch_card, False, False, 0)
+        feat_grid = Gtk.Grid()
+        feat_grid.set_row_spacing(10)
+        feat_grid.set_column_spacing(10)
+        feat_grid.set_column_homogeneous(True)
+        content.pack_start(feat_grid, False, False, 0)
 
         features = [
-            ("Free & light on your PC", "No paid plan and no heavy local AI model. Runs comfortably on everyday hardware."),
-            ("Faster than typing", "Typing averages 40–50 WPM. Talking lets you dump full thoughts at 150–200+ WPM."),
-            ("Works in any app", "Speak freely while glancing anywhere — just leave your cursor in the text box when you finish."),
-            ("Click HUD to mute", "Click directly on the floating HUD while listening to mute or unmute your mic instantly."),
-            ("Private & local history", "Recent prompts stay strictly on your own computer inside your user config folder."),
-            ("Safe cancel anytime", "Press Escape to stop without pasting; your words stay saved in Recent Prompts.")
+            ("⚡ Faster Than Typing", "Most people type 40–50 WPM. Talking lets you get thoughts out at 150–200+ WPM effortlessly."),
+            ("💸 Free & Light on Your PC", "No monthly fee, no GPU, and no heavy local model eating up your RAM."),
+            ("🔇 Click HUD to Mute", "Need a quick pause mid-thought? Tap the floating HUD (or press Ctrl + Alt + M) to mute."),
+            ("🔒 Private & Local", "Your prompts, stats, and achievements stay right here on your own computer."),
         ]
+        for idx, (title, desc) in enumerate(features):
+            card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+            card.get_style_context().add_class("kpi-card")
+            tl = Gtk.Label(label=title)
+            tl.get_style_context().add_class("about-item-title")
+            tl.set_xalign(0.0)
+            card.pack_start(tl, False, False, 0)
+            dl = Gtk.Label(label=desc)
+            dl.get_style_context().add_class("about-item-desc")
+            dl.set_line_wrap(True)
+            dl.set_xalign(0.0)
+            card.pack_start(dl, False, False, 0)
+            feat_grid.attach(card, idx % 2, idx // 2, 1, 1)
 
-        for title, desc in features:
-            item_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-            lbl_title = Gtk.Label(label=title)
-            lbl_title.get_style_context().add_class("about-item-title")
-            lbl_title.set_xalign(0.0)
-            item_box.pack_start(lbl_title, False, False, 0)
-
-            lbl_desc = Gtk.Label(label=desc)
-            lbl_desc.get_style_context().add_class("about-item-desc")
-            lbl_desc.set_line_wrap(True)
-            lbl_desc.set_xalign(0.0)
-            lbl_desc.set_margin_start(0)
-            item_box.pack_start(lbl_desc, False, False, 0)
-
-            arch_card.pack_start(item_box, False, False, 2)
-
-        # 3. Section Header: GLOBAL SHORTCUTS
-        h_keys = Gtk.Label(label="Keyboard Shortcuts")
+        # 3. Clean Shortcuts Table (Functioning LEFT | Shortcut RIGHT)
+        h_keys = Gtk.Label(label="⌨️ How to Use & Shortcuts")
         h_keys.get_style_context().add_class("micro-header")
         h_keys.set_xalign(0.0)
         content.pack_start(h_keys, False, False, 0)
@@ -1854,24 +1853,17 @@ class SettingsAndAboutWindow(Gtk.Window):
         content.pack_start(keys_card, False, False, 0)
 
         shortcuts = [
-            ("Right Alt / Alt + Shift", "Dictate & Paste", "Start or finish dictation and paste into your active text box"),
-            ("Right Ctrl", "Finish (while listening)", "Stop recording and paste immediately"),
-            ("Ctrl + Alt", "Live Typing", "Stream words straight under your cursor as you speak"),
-            ("Super + Alt / Ctrl + Alt + N", "Quick Note", "Save a short voice note without pasting"),
-            ("Ctrl + Alt + M", "Mute / Unmute", "Toggle mic mute (or just click the HUD)"),
-            ("Escape", "Silent Cancel", "Save text to history without pasting or error popup"),
-            ("Ctrl + Shift + S", "Settings", "Open this preferences & history window")
+            ("Dictate & Paste", "Start or finish speaking — keep your cursor in the text box when done", "Right Alt / Alt + Shift"),
+            ("Finish Immediately", "Stop listening right away and paste your words", "Right Ctrl"),
+            ("Live Typing", "Watch words appear directly under your cursor as you speak", "Ctrl + Alt"),
+            ("Quick Voice Note", "Save a thought to your local notes without pasting", "Super + Alt / Ctrl + Alt + N"),
+            ("Mute / Unmute Mic", "Pause listening mid-sentence — tap the HUD or press the keys", "Click HUD / Ctrl + Alt + M"),
+            ("Silent Cancel", "Close with no paste; your words stay saved in Prompts", "Escape"),
+            ("Settings & Stats", "Open this window anytime", "Ctrl + Shift + S"),
         ]
-
-        for key_combo, name, desc in shortcuts:
-            row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        for name, desc, key_combo in shortcuts:
+            row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=14)
             row.get_style_context().add_class("settings-row")
-
-            lbl_combo = Gtk.Label(label=key_combo)
-            lbl_combo.get_style_context().add_class("keycap-badge")
-            lbl_combo.set_xalign(0.0)
-            lbl_combo.set_valign(Gtk.Align.CENTER)
-            row.pack_start(lbl_combo, False, False, 0)
 
             text_vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
             t_lbl = Gtk.Label(label=name)
@@ -1884,42 +1876,62 @@ class SettingsAndAboutWindow(Gtk.Window):
             d_lbl.set_line_wrap(True)
             d_lbl.set_xalign(0.0)
             text_vbox.pack_start(d_lbl, False, False, 0)
+            row.pack_start(text_vbox, True, True, 0)
 
-            row.pack_start(text_vbox, True, True, 4)
+            lbl_combo = Gtk.Label(label=key_combo)
+            lbl_combo.get_style_context().add_class("keycap-badge")
+            lbl_combo.set_valign(Gtk.Align.CENTER)
+            lbl_combo.set_xalign(0.5)
+            row.pack_end(lbl_combo, False, False, 0)
             keys_card.pack_start(row, False, False, 0)
 
-        # 4. Credits Card
-        h_cred = Gtk.Label(label="Credits")
+        # 4. Credits Card (Kvc, Batch-Man.com, Journey link, Google AI Pro trial)
+        h_cred = Gtk.Label(label="💛 Credits")
         h_cred.get_style_context().add_class("micro-header")
         h_cred.set_xalign(0.0)
         content.pack_start(h_cred, False, False, 0)
 
-        cred_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        cred_card.get_style_context().add_class("history-card")
+        cred_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        cred_card.get_style_context().add_class("kpi-card")
         content.pack_start(cred_card, False, False, 0)
 
-        cred_lbl = Gtk.Label(label="Thanks to Google for offering the Google AI Pro trial — this project was built with it.")
-        cred_lbl.get_style_context().add_class("about-item-desc")
-        cred_lbl.set_line_wrap(True)
-        cred_lbl.set_xalign(0.0)
-        cred_card.pack_start(cred_lbl, False, False, 0)
+        kvc_lbl = Gtk.Label(label="Created by Kvc — built for everyday people on everyday computers.")
+        kvc_lbl.get_style_context().add_class("about-item-title")
+        kvc_lbl.set_line_wrap(True)
+        kvc_lbl.set_xalign(0.0)
+        cred_card.pack_start(kvc_lbl, False, False, 0)
 
-        # 5. Runtime & Config Info Card
+        links_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        for btn_txt, url in [
+            ("🌐 Batch-Man.com", "https://www.batch-man.com"),
+            ("📖 My Journey (Who is Kvc)", "https://batch-man.com/from-nobody-to-kvc/"),
+            ("💻 GitHub Repo", "https://github.com/Batch-Man/Free-Antigravity-Voice-Dictation"),
+        ]:
+            b = Gtk.Button(label=btn_txt)
+            b.get_style_context().add_class("btn-secondary")
+            b.connect("clicked", lambda _w, u=url: webbrowser.open(u))
+            links_row.pack_start(b, False, False, 0)
+        cred_card.pack_start(links_row, False, False, 0)
+
+        google_lbl = Gtk.Label(label="Special thanks to Google for offering the Google AI Pro trial — this entire project was made possible with it.")
+        google_lbl.get_style_context().add_class("about-item-desc")
+        google_lbl.set_line_wrap(True)
+        google_lbl.set_xalign(0.0)
+        cred_card.pack_start(google_lbl, False, False, 0)
+
+        # 5. Footer Info Row
         meta_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-        meta_box.set_margin_top(4)
+        meta_box.set_margin_top(2)
 
         cfg_lbl = Gtk.Label(label=f"Config: {USER_CONFIG_DIR}")
         cfg_lbl.get_style_context().add_class("meta-footer-lbl")
         meta_box.pack_start(cfg_lbl, False, False, 0)
-
-        meta_box.pack_start(Gtk.Box(), True, True, 0)
 
         daemon_lbl = Gtk.Label(label=_get_service_status_label())
         daemon_lbl.get_style_context().add_class("meta-footer-lbl")
         meta_box.pack_end(daemon_lbl, False, False, 0)
 
         content.pack_start(meta_box, False, False, 0)
-
         return scroll
 
 def show_settings_gui():

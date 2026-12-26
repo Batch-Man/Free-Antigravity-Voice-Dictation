@@ -2,6 +2,11 @@
 
 4-part date-based versioning (`YYYY.MM.DD.N`) per `Project_Protocol.md`.
 
+## 2026.12.26.12 — Redesigned About Tab & Kvc Credits
+- Redesigned **About** tab using the `Stats` card grid protocol with warmer, human-first copy.
+- Flipped **Keyboard Shortcuts** table so the **action/description sits on the left** and the **shortcut pill sits on the right** (including `Click HUD / Ctrl + Alt + M` for mute).
+- Updated **Credits** to feature **Kvc**, `Batch-Man.com`, a clickable link to *My Journey – From Nobody to Kvc*, and thanks to Google for the Google AI Pro trial.
+
 ## 2026.12.26.11 — Time Saved Lead Card & Smart Span/Session Scaling
 - Promoted **`Time Saved`** to the main KPI card value with `X talking` underneath.
 - Added `format_span_smart(days)` (`days` -> `mos` -> `yrs` -> `dec`) for `Active Span`.
