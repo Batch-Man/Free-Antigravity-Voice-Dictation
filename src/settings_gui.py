@@ -30,7 +30,8 @@ from config import (
     load_config,
     save_config,
     USER_CONFIG_DIR,
-    PROJECT_ROOT
+    PROJECT_ROOT,
+    APP_VERSION
 )
 from prompt_history import PromptHistoryManager
 
@@ -52,15 +53,11 @@ def play_audio(sound_name: str):
         except Exception:
             pass
 
-CSS_DATA_DARK = """
-/* ==========================================================================
-   Antigravity Voice — macOS Sequoia / VisionOS Obsidian Dark Theme
-   ========================================================================== */
-
-* {
-    all: unset;
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Ubuntu", sans-serif;
-    color: #f1f5f9;
+CSS_BASE = """
+window,
+.glass-surface {
+    font-family: "Ubuntu", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 13px;
 }
 
 window.obsidian-window {
@@ -68,804 +65,453 @@ window.obsidian-window {
 }
 
 .glass-surface {
-    background: linear-gradient(180deg, rgba(22, 27, 34, 0.94) 0%, rgba(10, 13, 18, 0.98) 100%);
-    border-radius: 16px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 18px;
 }
 
-/* Header Bar & Traffic Lights */
+/* Header Bar */
 .header-bar {
     padding: 12px 18px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    border-bottom: 1px solid @border_subtle@;
 }
 
+.app-header-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: @text_primary@;
+}
+
+/* macOS traffic lights */
 .traffic-light {
-    border-radius: 6px;
     min-width: 12px;
     min-height: 12px;
     padding: 0;
-    margin: 0;
+    border-radius: 999px;
+    border: none;
+    box-shadow: none;
 }
-.traffic-close {
-    background-color: #ff5f56;
-    border: 1px solid #e0443e;
+.traffic-close { background-color: #ff5f57; }
+.traffic-close:hover { background-color: #ff3b30; }
+.traffic-min { background-color: #febc2e; }
+.traffic-min:hover { background-color: #e5a41e; }
+.traffic-max { background-color: #28c840; }
+.traffic-max:hover { background-color: #1fb234; }
+
+/* Linux / Windows header controls */
+.win-ctrl {
+    min-width: 30px;
+    min-height: 26px;
+    padding: 0;
+    border-radius: 7px;
+    border: none;
+    background-image: none;
+    background-color: transparent;
+    color: @text_muted@;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: none;
 }
-.traffic-close:hover {
-    background-color: #ff3b30;
-    box-shadow: 0 0 6px rgba(255, 59, 48, 0.6);
+.win-ctrl label { color: @text_muted@; }
+.win-ctrl:hover label { color: @text_primary@; }
+.win-ctrl-close:hover label { color: #ffffff; }
+.win-ctrl:hover {
+    background-color: @ctrl_hover@;
+    color: @text_primary@;
 }
-.traffic-min {
-    background-color: #ffbd2e;
-    border: 1px solid #dea123;
-}
-.traffic-min:hover {
-    background-color: #ffaa00;
-    box-shadow: 0 0 6px rgba(255, 170, 0, 0.6);
-}
-.traffic-max {
-    background-color: #27c93f;
-    border: 1px solid #1aab29;
-}
-.traffic-max:hover {
-    background-color: #24b839;
-    box-shadow: 0 0 6px rgba(39, 201, 63, 0.6);
+.win-ctrl-close:hover {
+    background-color: #e11d48;
+    color: #ffffff;
 }
 
-/* Apple Segmented Pill Controller */
+/* Segmented Tabs */
 .segmented-control {
-    background-color: rgba(0, 0, 0, 0.45);
-    border-radius: 18px;
     padding: 3px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    background-color: @pill_bg@;
+    border: 1px solid @pill_border@;
 }
 
 .segment-btn {
-    padding: 5px 16px;
-    border-radius: 15px;
-    font-size: 12px;
+    padding: 6px 16px;
+    border-radius: 8px;
+    border: none;
+    background-image: none;
+    background-color: transparent;
+    color: @text_muted@;
+    font-size: 13px;
     font-weight: 500;
-    color: #94a3b8;
-    background: transparent;
-    transition: all 180ms ease;
+    box-shadow: none;
 }
-
 .segment-btn:hover {
-    color: #f8fafc;
-    background-color: rgba(255, 255, 255, 0.06);
+    color: @text_primary@;
+    background-color: @ctrl_hover@;
 }
-
-.segment-btn.active {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.08) 100%);
-    color: #ffffff;
+.segment-btn label { color: @text_muted@; }
+.segment-btn:hover label { color: @text_primary@; }
+.segment-btn.active label { color: @text_primary@; font-weight: 600; }
+.segment-btn.active,
+.segment-btn.active:hover,
+.segment-btn.active:focus {
+    background-image: none;
+    background-color: @tab_active_bg@;
+    color: @text_primary@;
     font-weight: 600;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
 }
 
-/* Micro Headers */
+/* Header Pills & Theme Toggle */
+.badge-pill-header {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background-color: @pill_bg@;
+    border: 1px solid @pill_border@;
+    color: @text_muted@;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.btn-theme-toggle label { color: @text_primary@; }
+.btn-theme-toggle {
+    padding: 4px 10px;
+    min-height: 26px;
+    border-radius: 8px;
+    border: 1px solid @pill_border@;
+    background-image: none;
+    background-color: @pill_bg@;
+    color: @text_primary@;
+    font-size: 12px;
+    font-weight: 600;
+    box-shadow: none;
+}
+.btn-theme-toggle:hover {
+    background-color: @ctrl_hover@;
+}
+
+/* Section Headers */
 .micro-header {
-    font-size: 10.5px;
+    font-size: 11.5px;
     font-weight: 700;
-    color: #64748b;
-    margin-top: 14px;
-    margin-bottom: 6px;
+    letter-spacing: 0.7px;
+    color: @text_muted@;
+    margin-top: 8px;
+    margin-bottom: 4px;
     margin-left: 4px;
 }
 
-/* Inset Grouped Settings Cards */
+/* Inset Grouped Cards */
 .settings-group {
-    background-color: rgba(255, 255, 255, 0.035);
-    border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    padding: 2px 0;
-    margin-bottom: 12px;
+    background-color: @card_bg@;
+    border: 1px solid @border_main@;
+    border-radius: 14px;
 }
 
 .settings-row {
-    padding: 11px 16px;
-    min-height: 42px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    min-height: 44px;
+    padding: 10px 18px;
+    border-bottom: 1px solid @border_subtle@;
 }
 .settings-row:last-child {
     border-bottom: none;
 }
 
 .setting-title {
-    font-size: 13px;
-    font-weight: 500;
-    color: #f8fafc;
+    font-size: 14px;
+    font-weight: 600;
+    color: @text_primary@;
 }
 
 .setting-description {
-    font-size: 11px;
-    color: #94a3b8;
+    font-size: 13px;
+    font-weight: 400;
+    color: @text_muted@;
 }
 
-/* Apple iOS/macOS Toggle Switches */
+/* Switches */
 switch {
-    font-size: 0px;
-    color: transparent;
-    background-color: rgba(255, 255, 255, 0.14);
-    border-radius: 14px;
     min-width: 44px;
     min-height: 24px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    transition: all 200ms ease;
-    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
-}
-
-switch label {
-    opacity: 0;
-    font-size: 0px;
+    border-radius: 999px;
+    background-image: none;
+    background-color: @switch_off@;
+    border: 1px solid @pill_border@;
     color: transparent;
+    font-size: 0px;
+    transition: background-color 160ms ease;
 }
-
 switch:checked {
-    background: linear-gradient(180deg, #30d158 0%, #28cd41 100%);
-    border: 1px solid rgba(48, 209, 88, 0.5);
-    box-shadow: 0 0 10px rgba(48, 209, 88, 0.35);
+    background-image: none;
+    background-color: @accent@;
+    border-color: @accent@;
 }
-
 switch slider {
-    background: #ffffff;
-    border-radius: 10px;
-    min-width: 20px;
-    min-height: 20px;
+    min-width: 18px;
+    min-height: 18px;
     margin: 2px;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+    border-radius: 999px;
+    background-color: #ffffff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
-/* Radio Buttons */
-radiobutton {
-    padding: 6px 4px;
-    font-size: 12px;
-    color: #cbd5e1;
-}
-radiobutton:hover {
-    color: #ffffff;
-}
-radiobutton radio {
-    min-width: 16px;
-    min-height: 16px;
-    margin-right: 8px;
-    border-radius: 9px;
-    border: 1.5px solid rgba(255, 255, 255, 0.35);
-    background-color: rgba(255, 255, 255, 0.08);
-}
-radiobutton radio:checked {
-    border-color: #38bdf8;
-    background-color: #38bdf8;
-}
-
-/* Precision Range Sliders */
-scale {
-    min-height: 24px;
-    min-width: 140px;
-}
-
+/* Scales */
 scale trough {
-    min-height: 4px;
-    border-radius: 2px;
-    background-color: rgba(255, 255, 255, 0.12);
-    border: none;
+    min-height: 5px;
+    min-width: 148px;
+    border-radius: 999px;
+    background-color: @switch_off@;
 }
-
 scale highlight {
-    min-height: 4px;
-    border-radius: 2px;
-    background: linear-gradient(90deg, #0071e3 0%, #38bdf8 100%);
+    border-radius: 999px;
+    background-color: @accent@;
 }
-
 scale slider {
     min-width: 16px;
     min-height: 16px;
-    border-radius: 8px;
-    background: #ffffff;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
-    margin: -6px 0;
-}
-
-scale slider:hover {
-    box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.25), 0 2px 6px rgba(0, 0, 0, 0.5);
+    border-radius: 999px;
+    background-color: #ffffff;
+    border: 1px solid @border_main@;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
 }
 
 .scale-val-label {
-    font-size: 9.5px;
-    color: #94a3b8;
-}
-
-/* Search Entry */
-entry.search-entry {
-    background-color: rgba(255, 255, 255, 0.05);
-    border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    padding: 7px 12px;
-    color: #f8fafc;
+    min-width: 68px;
+    font-family: "Ubuntu Mono", monospace;
     font-size: 12px;
-}
-entry.search-entry:focus {
-    border-color: rgba(56, 189, 248, 0.5);
-    background-color: rgba(255, 255, 255, 0.08);
-    box-shadow: 0 0 8px rgba(56, 189, 248, 0.25);
-}
-
-/* Raycast / Apple Notes Prompt Cards */
-.history-card {
-    background-color: rgba(255, 255, 255, 0.035);
-    border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    padding: 14px 16px;
-    margin-bottom: 10px;
-    transition: all 180ms ease;
-}
-
-.history-card:hover {
-    background-color: rgba(255, 255, 255, 0.055);
-    border-color: rgba(56, 189, 248, 0.25);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
-}
-
-.prompt-text-box {
-    background-color: rgba(0, 0, 0, 0.25);
-    border-radius: 8px;
-    padding: 10px 12px;
-    border: 1px solid rgba(255, 255, 255, 0.04);
-    color: #f1f5f9;
-}
-
-.badge-timestamp {
-    background-color: rgba(255, 255, 255, 0.06);
-    color: #94a3b8;
-    font-size: 10px;
-    font-weight: 600;
-    border-radius: 6px;
-    padding: 3px 8px;
-}
-
-.badge-wpm {
-    background-color: rgba(250, 204, 21, 0.12);
-    color: #fde047;
-    font-size: 10px;
     font-weight: 700;
-    border-radius: 6px;
-    padding: 3px 8px;
-    border: 1px solid rgba(250, 204, 21, 0.25);
+    color: @accent@;
 }
 
-.badge-words {
-    background-color: rgba(255, 255, 255, 0.05);
-    color: #cbd5e1;
-    font-size: 10px;
-    border-radius: 6px;
-    padding: 3px 8px;
-}
-
-/* Buttons */
-.btn-arm-action {
-    background: linear-gradient(180deg, #0071e3 0%, #0056b3 100%);
-    color: #ffffff;
-    font-size: 11.5px;
-    font-weight: 600;
-    border-radius: 8px;
-    padding: 6px 14px;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    box-shadow: 0 2px 8px rgba(0, 113, 227, 0.35);
-    transition: all 150ms ease;
-}
-
-.btn-arm-action:hover {
-    background: linear-gradient(180deg, #0077ed 0%, #0060c4 100%);
-    box-shadow: 0 3px 10px rgba(0, 113, 227, 0.45);
-}
-
-.btn-arm-action.armed {
-    background: linear-gradient(180deg, #30d158 0%, #28cd41 100%);
-    border-color: rgba(48, 209, 88, 0.4);
-    box-shadow: 0 0 12px rgba(48, 209, 88, 0.45);
-}
-
-.btn-secondary {
-    background-color: rgba(255, 255, 255, 0.06);
-    color: #cbd5e1;
-    font-size: 11px;
-    font-weight: 500;
-    border-radius: 8px;
-    padding: 5px 12px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.btn-secondary:hover {
-    background-color: rgba(255, 255, 255, 0.12);
-    color: #ffffff;
-}
-
-.badge-pill-header {
-    background-color: rgba(255, 255, 255, 0.06);
-    color: #94a3b8;
-    font-size: 10px;
-    font-weight: 600;
-    border-radius: 10px;
-    padding: 3px 9px;
-    border: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.btn-theme-toggle {
-    background-color: rgba(255, 255, 255, 0.08);
+/* History & About Cards */
+.history-card {
+    background-color: @card_bg@;
+    border: 1px solid @border_main@;
     border-radius: 14px;
-    padding: 3px 8px;
-    border: 1px solid rgba(255, 255, 255, 0.10);
-    transition: all 180ms ease;
+    padding: 16px 20px;
 }
 
-.btn-theme-toggle:hover {
-    background-color: rgba(255, 255, 255, 0.16);
-    box-shadow: 0 0 8px rgba(255, 255, 255, 0.2);
+.about-hero-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: @accent@;
 }
 
-/* Clean Scrollbar */
-scrollbar {
-    background: transparent;
-    border: none;
-}
-scrollbar slider {
-    background: rgba(255, 255, 255, 0.12);
-    border-radius: 8px;
-    min-width: 5px;
-}
-scrollbar slider:hover {
-    background: rgba(255, 255, 255, 0.25);
+.about-hero-sub {
+    font-size: 14px;
+    font-weight: 400;
+    color: @text_muted@;
 }
 
 .about-item-title {
-    font-size: 11.5px;
-    font-weight: 700;
-    color: #f8fafc;
+    font-size: 14px;
+    font-weight: 600;
+    color: @text_primary@;
 }
 
 .about-item-desc {
-    font-size: 10.5px;
-    color: #94a3b8;
+    font-size: 13px;
+    font-weight: 400;
+    color: @text_muted@;
+}
+
+.keycap-badge {
+    min-width: 210px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    background-color: @pill_bg@;
+    border: 1px solid @pill_border@;
+    font-family: "Ubuntu Mono", monospace;
+    font-size: 12px;
+    font-weight: 600;
+    color: @pill_fg@;
 }
 
 .shortcut-name {
-    font-size: 11.5px;
-    font-weight: 700;
-    color: #f8fafc;
+    font-size: 14px;
+    font-weight: 600;
+    color: @text_primary@;
 }
 
 .shortcut-desc {
-    font-size: 10.5px;
-    color: #94a3b8;
+    font-size: 13px;
+    font-weight: 400;
+    color: @text_muted@;
+}
+
+.badge-timestamp,
+.badge-words {
+    padding: 3px 9px;
+    border-radius: 999px;
+    background-color: @pill_bg@;
+    border: 1px solid @pill_border@;
+    color: @pill_fg@;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.badge-wpm {
+    padding: 3px 9px;
+    border-radius: 999px;
+    background-color: @ok_bg@;
+    border: 1px solid @ok_fg@;
+    color: @ok_fg@;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.prompt-text-box {
+    background-color: @inset_bg@;
+    border: 1px solid @border_subtle@;
+    border-radius: 10px;
+    padding: 12px 14px;
 }
 
 .prompt-text {
-    font-size: 11px;
-    color: #f1f5f9;
+    font-size: 13.5px;
+    font-weight: 400;
+    color: @text_primary@;
 }
 
 .empty-history-lbl {
-    font-size: 11px;
-    font-style: italic;
-    color: #64748b;
+    font-size: 13.5px;
+    color: @text_muted@;
+}
+
+/* Search & Buttons */
+.search-entry {
+    min-height: 34px;
+    padding: 4px 12px;
+    border-radius: 9px;
+    background-color: @inset_bg@;
+    border: 1px solid @border_main@;
+    color: @text_primary@;
+    font-size: 13px;
+}
+.search-entry:focus {
+    border-color: @accent@;
+}
+
+.btn-arm-action {
+    padding: 6px 14px;
+    border-radius: 8px;
+    border: none;
+    background-image: linear-gradient(180deg, #0071e3, #005bb5);
+    color: #ffffff;
+    font-size: 12.5px;
+    font-weight: 600;
+    box-shadow: none;
+}
+.btn-arm-action:hover {
+    background-image: linear-gradient(180deg, #0a84ff, #0066cc);
+}
+
+.btn-secondary {
+    padding: 6px 14px;
+    border-radius: 8px;
+    border: 1px solid @pill_border@;
+    background-image: none;
+    background-color: @pill_bg@;
+    color: @text_primary@;
+    font-size: 12.5px;
+    font-weight: 500;
+    box-shadow: none;
+}
+.btn-secondary:hover {
+    background-color: @ctrl_hover@;
+}
+
+.save-status-ok {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: @ok_fg@;
+}
+
+.save-status-err {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #ef4444;
 }
 
 .meta-footer-lbl {
-    font-size: 9.5px;
-    color: #64748b;
-}
-"""
-
-CSS_DATA_LIGHT = """
-/* ==========================================================================
-   Antigravity Voice — macOS Sequoia Light Mode Theme
-   ========================================================================== */
-
-* {
-    all: unset;
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Ubuntu", sans-serif;
-    color: #1e293b;
+    font-size: 12px;
+    font-weight: 500;
+    color: @text_muted@;
 }
 
-window.obsidian-window {
+/* Scrollbar */
+scrollbar slider {
+    min-width: 6px;
+    border-radius: 999px;
+    background-color: @pill_border@;
+}
+scrollbar trough {
     background-color: transparent;
 }
-
-.glass-surface {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(241, 245, 249, 0.98) 100%);
-    border-radius: 16px;
-    border: 1px solid rgba(0, 0, 0, 0.10);
-}
-
-/* Header Bar & Traffic Lights */
-.header-bar {
-    padding: 12px 18px;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.07);
-}
-
-.traffic-light {
-    border-radius: 6px;
-    min-width: 12px;
-    min-height: 12px;
-    padding: 0;
-    margin: 0;
-}
-.traffic-close {
-    background-color: #ff5f56;
-    border: 1px solid #e0443e;
-}
-.traffic-close:hover {
-    background-color: #ff3b30;
-    box-shadow: 0 0 6px rgba(255, 59, 48, 0.6);
-}
-.traffic-min {
-    background-color: #ffbd2e;
-    border: 1px solid #dea123;
-}
-.traffic-min:hover {
-    background-color: #ffaa00;
-    box-shadow: 0 0 6px rgba(255, 170, 0, 0.6);
-}
-.traffic-max {
-    background-color: #27c93f;
-    border: 1px solid #1aab29;
-}
-.traffic-max:hover {
-    background-color: #24b839;
-    box-shadow: 0 0 6px rgba(39, 201, 63, 0.6);
-}
-
-/* Apple Segmented Pill Controller */
-.segmented-control {
-    background-color: rgba(0, 0, 0, 0.06);
-    border-radius: 18px;
-    padding: 3px;
-    border: 1px solid rgba(0, 0, 0, 0.08);
-}
-
-.segment-btn {
-    padding: 5px 16px;
-    border-radius: 15px;
-    font-size: 12px;
-    font-weight: 500;
-    color: #64748b;
-    background: transparent;
-    transition: all 180ms ease;
-}
-
-.segment-btn:hover {
-    color: #0f172a;
-    background-color: rgba(0, 0, 0, 0.04);
-}
-
-.segment-btn.active {
-    background: #ffffff;
-    color: #0f172a;
-    font-weight: 600;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-    border: 1px solid rgba(0, 0, 0, 0.06);
-}
-
-/* Micro Headers */
-.micro-header {
-    font-size: 10.5px;
-    font-weight: 700;
-    color: #64748b;
-    margin-top: 14px;
-    margin-bottom: 6px;
-    margin-left: 4px;
-}
-
-/* Inset Grouped Settings Cards */
-.settings-group {
-    background-color: rgba(255, 255, 255, 0.88);
-    border-radius: 12px;
-    border: 1px solid rgba(0, 0, 0, 0.08);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
-    padding: 2px 0;
-    margin-bottom: 12px;
-}
-
-.settings-row {
-    padding: 11px 16px;
-    min-height: 42px;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
-}
-.settings-row:last-child {
-    border-bottom: none;
-}
-
-.setting-title {
-    font-size: 13px;
-    font-weight: 500;
-    color: #0f172a;
-}
-
-.setting-description {
-    font-size: 11px;
-    color: #64748b;
-}
-
-/* Apple iOS/macOS Toggle Switches */
-switch {
-    font-size: 0px;
-    color: transparent;
-    background-color: rgba(0, 0, 0, 0.12);
-    border-radius: 14px;
-    min-width: 44px;
-    min-height: 24px;
-    border: 1px solid rgba(0, 0, 0, 0.08);
-    transition: all 200ms ease;
-    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.12);
-}
-
-switch label {
-    opacity: 0;
-    font-size: 0px;
-    color: transparent;
-}
-
-switch:checked {
-    background: linear-gradient(180deg, #34c759 0%, #28cd41 100%);
-    border: 1px solid rgba(40, 205, 65, 0.5);
-    box-shadow: 0 0 10px rgba(52, 199, 89, 0.35);
-}
-
-switch slider {
-    background: #ffffff;
-    border-radius: 10px;
-    min-width: 20px;
-    min-height: 20px;
-    margin: 2px;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
-}
-
-/* Radio Buttons */
-radiobutton {
-    padding: 6px 4px;
-    font-size: 12px;
-    color: #334155;
-}
-radiobutton:hover {
-    color: #0f172a;
-}
-radiobutton radio {
-    min-width: 16px;
-    min-height: 16px;
-    margin-right: 8px;
-    border-radius: 9px;
-    border: 1.5px solid rgba(0, 0, 0, 0.35);
-    background-color: rgba(0, 0, 0, 0.05);
-}
-radiobutton radio:checked {
-    border-color: #0284c7;
-    background-color: #0284c7;
-}
-
-/* Precision Range Sliders */
-scale {
-    min-height: 24px;
-    min-width: 140px;
-}
-
-scale trough {
-    min-height: 4px;
-    border-radius: 2px;
-    background-color: rgba(0, 0, 0, 0.08);
-    border: none;
-}
-
-scale highlight {
-    min-height: 4px;
-    border-radius: 2px;
-    background: linear-gradient(90deg, #0071e3 0%, #38bdf8 100%);
-}
-
-scale slider {
-    min-width: 16px;
-    min-height: 16px;
-    border-radius: 8px;
-    background: #ffffff;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
-    margin: -6px 0;
-}
-
-scale slider:hover {
-    box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.20), 0 2px 6px rgba(0, 0, 0, 0.3);
-}
-
-.scale-val-label {
-    font-size: 9.5px;
-    color: #64748b;
-}
-
-/* Search Entry */
-entry.search-entry {
-    background-color: rgba(0, 0, 0, 0.04);
-    border-radius: 10px;
-    border: 1px solid rgba(0, 0, 0, 0.08);
-    padding: 7px 12px;
-    color: #0f172a;
-    font-size: 12px;
-}
-entry.search-entry:focus {
-    border-color: rgba(0, 113, 227, 0.5);
-    background-color: #ffffff;
-    box-shadow: 0 0 8px rgba(0, 113, 227, 0.2);
-}
-
-/* Raycast / Apple Notes Prompt Cards */
-.history-card {
-    background-color: rgba(255, 255, 255, 0.88);
-    border-radius: 12px;
-    border: 1px solid rgba(0, 0, 0, 0.08);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
-    padding: 14px 16px;
-    margin-bottom: 10px;
-    transition: all 180ms ease;
-}
-
-.history-card:hover {
-    background-color: #ffffff;
-    border-color: rgba(0, 113, 227, 0.3);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
-}
-
-.prompt-text-box {
-    background-color: rgba(0, 0, 0, 0.03);
-    border-radius: 8px;
-    padding: 10px 12px;
-    border: 1px solid rgba(0, 0, 0, 0.05);
-    color: #1e293b;
-}
-
-.badge-timestamp {
-    background-color: rgba(0, 0, 0, 0.05);
-    color: #64748b;
-    font-size: 10px;
-    font-weight: 600;
-    border-radius: 6px;
-    padding: 3px 8px;
-}
-
-.badge-wpm {
-    background-color: rgba(245, 158, 11, 0.12);
-    color: #b45309;
-    font-size: 10px;
-    font-weight: 700;
-    border-radius: 6px;
-    padding: 3px 8px;
-    border: 1px solid rgba(245, 158, 11, 0.25);
-}
-
-.badge-words {
-    background-color: rgba(0, 0, 0, 0.05);
-    color: #475569;
-    font-size: 10px;
-    border-radius: 6px;
-    padding: 3px 8px;
-}
-
-/* Buttons */
-.btn-arm-action {
-    background: linear-gradient(180deg, #0071e3 0%, #0056b3 100%);
-    color: #ffffff;
-    font-size: 11.5px;
-    font-weight: 600;
-    border-radius: 8px;
-    padding: 6px 14px;
-    border: 1px solid rgba(0, 113, 227, 0.3);
-    box-shadow: 0 2px 6px rgba(0, 113, 227, 0.25);
-    transition: all 150ms ease;
-}
-
-.btn-arm-action:hover {
-    background: linear-gradient(180deg, #0077ed 0%, #0060c4 100%);
-    box-shadow: 0 3px 8px rgba(0, 113, 227, 0.35);
-}
-
-.btn-arm-action.armed {
-    background: linear-gradient(180deg, #34c759 0%, #28cd41 100%);
-    border-color: rgba(40, 205, 65, 0.4);
-    box-shadow: 0 0 10px rgba(52, 199, 89, 0.35);
-}
-
-.btn-secondary {
-    background-color: rgba(0, 0, 0, 0.05);
-    color: #334155;
-    font-size: 11px;
-    font-weight: 500;
-    border-radius: 8px;
-    padding: 5px 12px;
-    border: 1px solid rgba(0, 0, 0, 0.08);
-}
-
-.btn-secondary:hover {
-    background-color: rgba(0, 0, 0, 0.09);
-    color: #0f172a;
-}
-
-.badge-pill-header {
-    background-color: rgba(0, 0, 0, 0.05);
-    color: #64748b;
-    font-size: 10px;
-    font-weight: 600;
-    border-radius: 10px;
-    padding: 3px 9px;
-    border: 1px solid rgba(0, 0, 0, 0.06);
-}
-
-.btn-theme-toggle {
-    background-color: rgba(0, 0, 0, 0.06);
-    border-radius: 14px;
-    padding: 3px 8px;
-    border: 1px solid rgba(0, 0, 0, 0.08);
-    transition: all 180ms ease;
-}
-
-.btn-theme-toggle:hover {
-    background-color: rgba(0, 0, 0, 0.12);
-    box-shadow: 0 0 8px rgba(0, 0, 0, 0.1);
-}
-
-/* Clean Scrollbar */
-scrollbar {
-    background: transparent;
-    border: none;
-}
-scrollbar slider {
-    background: rgba(0, 0, 0, 0.14);
-    border-radius: 8px;
-    min-width: 5px;
-}
-scrollbar slider:hover {
-    background: rgba(0, 0, 0, 0.28);
-}
-
-.about-item-title {
-    font-size: 11.5px;
-    font-weight: 700;
-    color: #0f172a;
-}
-
-.about-item-desc {
-    font-size: 10.5px;
-    color: #475569;
-}
-
-.shortcut-name {
-    font-size: 11.5px;
-    font-weight: 700;
-    color: #0f172a;
-}
-
-.shortcut-desc {
-    font-size: 10.5px;
-    color: #475569;
-}
-
-.prompt-text {
-    font-size: 11px;
-    color: #0f172a;
-}
-
-.empty-history-lbl {
-    font-size: 11px;
-    font-style: italic;
-    color: #475569;
-}
-
-.meta-footer-lbl {
-    font-size: 9.5px;
-    color: #475569;
-}
 """
+
+TOKENS_DARK = {
+    "text_primary": "#f5f7fc",
+    "text_muted": "#9aa7bc",
+    "accent": "#38bdf8",
+    "ok_fg": "#33eb8c",
+    "ok_bg": "rgba(51, 235, 140, 0.12)",
+    "card_bg": "rgba(255, 255, 255, 0.045)",
+    "inset_bg": "rgba(0, 0, 0, 0.28)",
+    "border_main": "rgba(255, 255, 255, 0.10)",
+    "border_subtle": "rgba(255, 255, 255, 0.06)",
+    "pill_bg": "rgba(255, 255, 255, 0.08)",
+    "pill_border": "rgba(255, 255, 255, 0.14)",
+    "pill_fg": "#c8d3e8",
+    "ctrl_hover": "rgba(255, 255, 255, 0.10)",
+    "tab_active_bg": "rgba(255, 255, 255, 0.14)",
+    "switch_off": "rgba(255, 255, 255, 0.18)",
+}
+
+TOKENS_LIGHT = {
+    "text_primary": "#0f172a",
+    "text_muted": "#475569",
+    "accent": "#0369a1",
+    "ok_fg": "#047857",
+    "ok_bg": "rgba(4, 120, 87, 0.10)",
+    "card_bg": "rgba(255, 255, 255, 0.94)",
+    "inset_bg": "rgba(15, 23, 42, 0.04)",
+    "border_main": "rgba(15, 23, 42, 0.11)",
+    "border_subtle": "rgba(15, 23, 42, 0.07)",
+    "pill_bg": "rgba(15, 23, 42, 0.06)",
+    "pill_border": "rgba(15, 23, 42, 0.13)",
+    "pill_fg": "#334155",
+    "ctrl_hover": "rgba(15, 23, 42, 0.08)",
+    "tab_active_bg": "#ffffff",
+    "switch_off": "rgba(15, 23, 42, 0.20)",
+}
+
+
+def _build_css(mode: str) -> str:
+    tokens = TOKENS_LIGHT if mode == "light" else TOKENS_DARK
+    css = CSS_BASE
+    for k, v in tokens.items():
+        css = css.replace(f"@{k}@", v)
+    return css
+
+
+def _get_service_status_label() -> str:
+    if sys.platform.startswith("linux"):
+        try:
+            res = subprocess.run(
+                ["systemctl", "--user", "is-active", "antigravity_voice.service"],
+                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=1.5, check=False
+            )
+            state = res.stdout.decode("utf-8", errors="ignore").strip() or "inactive"
+            return f"Service: {state}"
+        except Exception:
+            return "Service: unknown"
+    return "Background service"
+
 
 class SettingsAndAboutWindow(Gtk.Window):
     def __init__(self):
         super().__init__(type=Gtk.WindowType.TOPLEVEL)
 
         self.set_title("Antigravity Voice · Preferences & Dashboard")
-        self.set_default_size(720, 560)
+        self.set_default_size(800, 660)
+        self.set_size_request(720, 540)
         self.set_position(Gtk.WindowPosition.CENTER)
         self.set_keep_above(True)
         self.set_decorated(False)
@@ -913,39 +559,24 @@ class SettingsAndAboutWindow(Gtk.Window):
         self._apply_theme()
 
     def _apply_theme(self):
-        css = CSS_DATA_LIGHT if self.theme_mode == "light" else CSS_DATA_DARK
+        css = _build_css(self.theme_mode)
         if self.css_provider:
             self.css_provider.load_from_data(css.encode("utf-8"))
         self._update_theme_button_ui()
         if hasattr(self, "lbl_app_title"):
-            if self.theme_mode == "light":
-                self.lbl_app_title.set_markup("<span font='Ubuntu Bold 11.5' foreground='#0f172a'>Antigravity Voice</span>")
-                self.right_pill.set_markup("<span font='Ubuntu 9.5' foreground='#475569'>v2.0 · Free</span>")
-            else:
-                self.lbl_app_title.set_markup("<span font='Ubuntu Bold 11.5' foreground='#f8fafc'>Antigravity Voice</span>")
-                self.right_pill.set_markup("<span font='Ubuntu 9.5' foreground='#64748b'>v2.0 · Free</span>")
-        if hasattr(self, "about_hero_lbl"):
-            if self.theme_mode == "light":
-                self.about_hero_lbl.set_markup(
-                    "<span font='Ubuntu Bold 15' foreground='#0284c7'>Free Antigravity Voice Dictation</span>\n"
-                    "<span font='Ubuntu 11' foreground='#475569'>Talk faster than you type. Free, lightweight dictation that pastes right where your cursor is.</span>"
-                )
-            else:
-                self.about_hero_lbl.set_markup(
-                    "<span font='Ubuntu Bold 15' foreground='#38bdf8'>Free Antigravity Voice Dictation</span>\n"
-                    "<span font='Ubuntu 11' foreground='#94a3b8'>Talk faster than you type. Free, lightweight dictation that pastes right where your cursor is.</span>"
-                )
+            self.lbl_app_title.set_text("Antigravity Voice")
+            self.right_pill.set_text(APP_VERSION)
         self.queue_draw()
 
     def _update_theme_button_ui(self):
         if not hasattr(self, "lbl_theme_icon"):
             return
         if self.theme_mode == "light":
-            self.btn_theme.set_tooltip_text("Switch to Dark Mode (Moon)")
-            self.lbl_theme_icon.set_markup("<span font='12'>🌙</span>")
+            self.btn_theme.set_tooltip_text("Switch to Dark Mode")
+            self.lbl_theme_icon.set_text("Dark")
         else:
-            self.btn_theme.set_tooltip_text("Switch to Light Mode (Sun)")
-            self.lbl_theme_icon.set_markup("<span font='12'>☀️</span>")
+            self.btn_theme.set_tooltip_text("Switch to Light Mode")
+            self.lbl_theme_icon.set_text("Light")
 
     def _on_toggle_theme(self, widget):
         self.theme_mode = "light" if self.theme_mode == "dark" else "dark"
@@ -957,7 +588,7 @@ class SettingsAndAboutWindow(Gtk.Window):
     def _on_draw_glass_backdrop(self, widget, cr):
         w = widget.get_allocated_width()
         h = widget.get_allocated_height()
-        radius = 16.0
+        radius = 18.0
 
         cr.set_operator(cairo.OPERATOR_CLEAR)
         cr.paint()
@@ -989,7 +620,8 @@ class SettingsAndAboutWindow(Gtk.Window):
         return False
 
     def _on_window_drag_press(self, widget, event):
-        if event.button == 1 and event.y < 50:
+        hh = self.header_bar.get_allocated_height() if hasattr(self, 'header_bar') else 54
+        if event.button == 1 and event.y < hh:
             self.begin_move_drag(event.button, int(event.x_root), int(event.y_root), event.time)
 
     def _build_layout(self):
@@ -999,6 +631,7 @@ class SettingsAndAboutWindow(Gtk.Window):
 
         # 1. Custom macOS Header Bar: Traffic Lights + App Title + Segmented Pill + Theme Button
         header_bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        self.header_bar = header_bar
         header_bar.get_style_context().add_class("header-bar")
         self.root_box.pack_start(header_bar, False, False, 0)
 
@@ -1026,19 +659,21 @@ class SettingsAndAboutWindow(Gtk.Window):
             ctrl_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
             ctrl_box.set_valign(Gtk.Align.CENTER)
             header_bar.pack_end(ctrl_box, False, False, 0)
-            for sym, cb in [
-                ("−", lambda w: self.iconify()),
-                ("□", lambda w: self.unmaximize() if self.is_maximized() else self.maximize()),
-                ("×", lambda w: self.destroy()),
+            for sym, is_close, cb in [
+                ("−", False, lambda w: self.iconify()),
+                ("□", False, lambda w: self.unmaximize() if self.is_maximized() else self.maximize()),
+                ("×", True, lambda w: self.destroy()),
             ]:
                 b = Gtk.Button(label=sym)
-                b.set_relief(Gtk.ReliefStyle.NONE)
-                b.set_size_request(28, 24)
+                b.get_style_context().add_class("win-ctrl")
+                if is_close:
+                    b.get_style_context().add_class("win-ctrl-close")
                 b.connect("clicked", cb)
                 ctrl_box.pack_start(b, False, False, 0)
 
         # App Title
         self.lbl_app_title = Gtk.Label()
+        self.lbl_app_title.get_style_context().add_class('app-header-title')
         self.lbl_app_title.set_valign(Gtk.Align.CENTER)
         header_bar.pack_start(self.lbl_app_title, False, False, 6)
 
@@ -1069,19 +704,20 @@ class SettingsAndAboutWindow(Gtk.Window):
         header_bar.pack_end(self.btn_theme, False, False, 4)
 
         self.tab_buttons = []
-        tabs = [("⚙️ Settings", 0), ("📜 Recent Prompts", 1), ("ℹ️ About", 2)]
+        tabs = [("Settings", 0), ("Recent Prompts", 1), ("About", 2)]
         for label, idx in tabs:
             btn = Gtk.Button(label=label)
             btn.get_style_context().add_class("segment-btn")
             if idx == 0:
                 btn.get_style_context().add_class("active")
+            btn.set_focus_on_click(False)
             btn.connect("clicked", self._on_segment_tab_clicked, idx)
             self.segmented_ctrl.pack_start(btn, False, False, 0)
             self.tab_buttons.append(btn)
 
         # 2. Main Stack Container
         self.stack = Gtk.Stack()
-        self.stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
+        self.stack.set_transition_type(Gtk.StackTransitionType.NONE)
         self.stack.set_transition_duration(180)
         self.root_box.pack_start(self.stack, True, True, 0)
 
@@ -1149,8 +785,8 @@ class SettingsAndAboutWindow(Gtk.Window):
 
         # Sound Feedback Volume Slider
         row_snd, self.scale_snd_vol = self._create_scale_row(
-            "Sound Effect Volume",
-            "Acoustic feedback clicks, chimes, and arming tones",
+            "Sound Effects Volume",
+            "Soft cues when dictation starts, finishes, or closes",
             0, 100, 5,
             self.config_data.get("audible_feedback_volume", 85),
             unit="%"
@@ -1169,8 +805,8 @@ class SettingsAndAboutWindow(Gtk.Window):
 
         # Countdown Timer Slider
         row_cd, self.scale_countdown = self._create_scale_row(
-            "Clipboard Restore Safety Countdown",
-            "Duration before the original clipboard buffer is seamlessly restored",
+            "Clipboard Restore Timer",
+            "How long dictated text stays ready to re-paste before your old clipboard returns",
             5, 30, 1,
             self.config_data.get("safety_countdown_seconds", 10),
             unit="s"
@@ -1179,8 +815,8 @@ class SettingsAndAboutWindow(Gtk.Window):
 
         # WPM Speed Switch
         row_wpm, self.sw_wpm = self._create_switch_row(
-            "Live WPM Telemetry & Achievements",
-            "Display speaking velocity and historical running benchmark",
+            "Show Speaking Speed (WPM)",
+            "Show your words-per-minute pace after each dictation",
             self.config_data.get("enable_wpm_achievement", True)
         )
         group2.pack_start(row_wpm, False, False, 0)
@@ -1188,17 +824,10 @@ class SettingsAndAboutWindow(Gtk.Window):
         # Real-Time Direct Typing Switch
         row_realtime, self.sw_realtime = self._create_switch_row(
             "Real-Time Direct Typing",
-            "Stream recognized speech live directly into the active window (Trigger via [Control + Alt])",
+            "Stream words directly under your cursor as you speak (Ctrl + Alt)",
             self.config_data.get("enable_realtime_typing", False)
         )
         group2.pack_start(row_realtime, False, False, 0)
-
-        # Cinematic Screen Dimming Focus Mode
-        row_dim = self._create_dimming_radio_group(
-            self.config_data.get("enable_cinematic_dimming", True),
-            self.config_data.get("dimmer_opacity_percent", 98)
-        )
-        group2.pack_start(row_dim, False, False, 0)
 
         # Section 3: History & Persistence
         lbl3 = Gtk.Label(label="History Retention")
@@ -1211,8 +840,8 @@ class SettingsAndAboutWindow(Gtk.Window):
         content.pack_start(group3, False, False, 0)
 
         row_max, self.scale_max_p = self._create_scale_row(
-            "Recent Prompts Capacity",
-            "Number of rolling dictation prompts retained in recall stream",
+            "Saved Prompts Limit",
+            "How many recent dictations stay in your local history",
             3, 20, 1,
             self.config_data.get("max_saved_prompts", 5),
             unit=" prompts"
@@ -1243,6 +872,7 @@ class SettingsAndAboutWindow(Gtk.Window):
 
         s_lbl = Gtk.Label(label=subtitle)
         s_lbl.get_style_context().add_class("setting-description")
+        s_lbl.set_line_wrap(True)
         s_lbl.set_xalign(0.0)
         text_vbox.pack_start(s_lbl, False, False, 0)
 
@@ -1254,90 +884,6 @@ class SettingsAndAboutWindow(Gtk.Window):
         sw.connect("notify::active", lambda w, p: self._trigger_auto_save())
         row.pack_end(sw, False, False, 0)
         return row, sw
-
-    def _create_dimming_radio_group(self, is_active: bool, opacity_val: int = 98):
-        """Creates Apple-style radio option group for Focus Dimmer vs Permanently Transparent mode, with an inner opacity slider."""
-        row = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-        row.get_style_context().add_class("settings-row")
-
-        text_vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-        t_lbl = Gtk.Label(label="Screen Dimming Mode")
-        t_lbl.get_style_context().add_class("setting-title")
-        t_lbl.set_xalign(0.0)
-        text_vbox.pack_start(t_lbl, False, False, 0)
-
-        s_lbl = Gtk.Label(label="Control fullscreen background dimming and transparency during voice dictation")
-        s_lbl.get_style_context().add_class("setting-description")
-        s_lbl.set_xalign(0.0)
-        text_vbox.pack_start(s_lbl, False, False, 0)
-        row.pack_start(text_vbox, False, False, 0)
-
-        radios_vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        radios_vbox.set_margin_left(6)
-        radios_vbox.set_margin_top(4)
-
-        self.radio_dim_active = Gtk.RadioButton.new_with_label(
-            None,
-            "Active Focus Dimmer (Dark Screen with Elemental Animations) — Default"
-        )
-        self.radio_dim_active.set_active(is_active)
-        radios_vbox.pack_start(self.radio_dim_active, False, False, 0)
-
-        # Inner Opacity Slider directly nested under the Active Focus Dimmer option
-        slider_vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        slider_vbox.set_margin_left(24)
-        slider_vbox.set_margin_top(2)
-        slider_vbox.set_margin_bottom(6)
-
-        slider_hdr = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        sl_lbl = Gtk.Label(label="Background Darkness Opacity")
-        sl_lbl.get_style_context().add_class("setting-description")
-        sl_lbl.set_xalign(0.0)
-        slider_hdr.pack_start(sl_lbl, True, True, 0)
-
-        self.lbl_dim_opacity_val = Gtk.Label(label=f"{int(opacity_val)}%")
-        self.lbl_dim_opacity_val.get_style_context().add_class("scale-val-label")
-        self.lbl_dim_opacity_val.set_width_chars(5)
-        slider_hdr.pack_end(self.lbl_dim_opacity_val, False, False, 0)
-        slider_vbox.pack_start(slider_hdr, False, False, 0)
-
-        self.scale_dim_opacity = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 10, 100, 1)
-        self.scale_dim_opacity.set_value(opacity_val)
-        self.scale_dim_opacity.set_draw_value(False)
-        self.scale_dim_opacity.connect("value-changed", self._on_dim_opacity_changed)
-        slider_vbox.pack_start(self.scale_dim_opacity, False, False, 0)
-
-        self.dim_slider_box = slider_vbox
-        self.dim_slider_box.set_sensitive(is_active)
-        radios_vbox.pack_start(slider_vbox, False, False, 0)
-
-        self.radio_dim_disabled = Gtk.RadioButton.new_with_label_from_widget(
-            self.radio_dim_active,
-            "Permanently Transparent (Always Show Desktop Background, No Black Screen)"
-        )
-        self.radio_dim_disabled.set_active(not is_active)
-        radios_vbox.pack_start(self.radio_dim_disabled, False, False, 0)
-
-        self.radio_dim_active.connect("toggled", self._on_dim_radio_toggled)
-        self.radio_dim_disabled.connect("toggled", self._on_dim_radio_toggled)
-
-        row.pack_start(radios_vbox, False, False, 0)
-        return row
-
-    def _on_dim_radio_toggled(self, widget):
-        is_active = self.radio_dim_active.get_active()
-        if hasattr(self, "dim_slider_box"):
-            self.dim_slider_box.set_sensitive(is_active)
-        if widget.get_active():
-            self._trigger_auto_save()
-
-    def _on_dim_opacity_changed(self, scale):
-        val = int(scale.get_value())
-        if hasattr(self, "lbl_dim_opacity_val"):
-            self.lbl_dim_opacity_val.set_text(f"{val}%")
-        if self._scale_debounce_id:
-            GLib.source_remove(self._scale_debounce_id)
-        self._scale_debounce_id = GLib.timeout_add(300, self._debounced_scale_save)
 
     def _create_scale_row(self, title: str, subtitle: str, v_min, v_max, step, current, unit=""):
         row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=14)
@@ -1351,6 +897,7 @@ class SettingsAndAboutWindow(Gtk.Window):
 
         s_lbl = Gtk.Label(label=subtitle)
         s_lbl.get_style_context().add_class("setting-description")
+        s_lbl.set_line_wrap(True)
         s_lbl.set_xalign(0.0)
         text_vbox.pack_start(s_lbl, False, False, 0)
 
@@ -1364,6 +911,7 @@ class SettingsAndAboutWindow(Gtk.Window):
         val_lbl.set_text(f"{int(current)}{unit}")
         val_lbl.get_style_context().add_class("scale-val-label")
         val_lbl.set_width_chars(6)
+        val_lbl.set_xalign(1.0)
 
         scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, v_min, v_max, step)
         scale.set_value(current)
@@ -1395,22 +943,20 @@ class SettingsAndAboutWindow(Gtk.Window):
         self.config_data["safety_countdown_seconds"] = int(self.scale_countdown.get_value())
         self.config_data["enable_wpm_achievement"] = self.sw_wpm.get_active()
         self.config_data["enable_realtime_typing"] = self.sw_realtime.get_active()
-        if hasattr(self, "radio_dim_active"):
-            self.config_data["enable_cinematic_dimming"] = self.radio_dim_active.get_active()
-        elif hasattr(self, "sw_dim"):
-            self.config_data["enable_cinematic_dimming"] = self.sw_dim.get_active()
-        if hasattr(self, "scale_dim_opacity"):
-            self.config_data["dimmer_opacity_percent"] = int(self.scale_dim_opacity.get_value())
         self.config_data["max_saved_prompts"] = int(self.scale_max_p.get_value())
         self.config_data["theme_mode"] = self.theme_mode
 
         success = save_config(self.config_data)
 
-        color = "#10b981" if self.theme_mode == "light" else "#34d399"
+        ctx = self.lbl_save_status.get_style_context()
+        ctx.remove_class("save-status-ok")
+        ctx.remove_class("save-status-err")
         if success:
-            self.lbl_save_status.set_markup(f"<span foreground='{color}' font='Ubuntu Bold 10'>✓ Saved</span>")
+            ctx.add_class("save-status-ok")
+            self.lbl_save_status.set_text("Saved")
         else:
-            self.lbl_save_status.set_markup("<span foreground='#f87171' font='Ubuntu Bold 10'>✗ Error saving config</span>")
+            ctx.add_class("save-status-err")
+            self.lbl_save_status.set_text("Error saving config")
 
         if self._save_clear_timer_id:
             GLib.source_remove(self._save_clear_timer_id)
@@ -1435,7 +981,7 @@ class SettingsAndAboutWindow(Gtk.Window):
         top_bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
         vbox.pack_start(top_bar, False, False, 0)
 
-        h_title = Gtk.Label(label="RECENT PROMPTS")
+        h_title = Gtk.Label(label="Recent Prompts")
         h_title.get_style_context().add_class("micro-header")
         h_title.set_valign(Gtk.Align.CENTER)
         top_bar.pack_start(h_title, False, False, 0)
@@ -1479,7 +1025,8 @@ class SettingsAndAboutWindow(Gtk.Window):
         if not prompts:
             empty_lbl = Gtk.Label()
             msg = f"No prompts match \"{query}\"." if query else "No dictation prompts recorded yet."
-            empty_lbl.set_markup(f"<span font='Ubuntu 11' foreground='#64748b'><i>{msg}</i></span>")
+            empty_lbl.get_style_context().add_class("empty-history-lbl")
+            empty_lbl.set_text(msg)
             empty_lbl.set_margin_top(60)
             self.cards_box.pack_start(empty_lbl, True, True, 0)
             self.cards_box.show_all()
@@ -1506,19 +1053,19 @@ class SettingsAndAboutWindow(Gtk.Window):
 
         ts = item.get("timestamp", "")
         ts_short = ts.split(" ")[-1] if " " in ts else ts
-        ts_lbl = Gtk.Label(label=f"🕒 {ts_short}")
+        ts_lbl = Gtk.Label(label=ts_short)
         ts_lbl.get_style_context().add_class("badge-timestamp")
         meta_row.pack_start(ts_lbl, False, False, 0)
 
         wpm = item.get("wpm", 0)
         if wpm > 0:
-            wpm_lbl = Gtk.Label(label=f"⚡ {wpm} WPM")
+            wpm_lbl = Gtk.Label(label=f"{wpm} WPM")
             wpm_lbl.get_style_context().add_class("badge-wpm")
             meta_row.pack_start(wpm_lbl, False, False, 0)
 
         wc = item.get("word_count", 0)
         if wc > 0:
-            wc_lbl = Gtk.Label(label=f"📝 {wc} words")
+            wc_lbl = Gtk.Label(label=f"{wc} words")
             wc_lbl.get_style_context().add_class("badge-words")
             meta_row.pack_start(wc_lbl, False, False, 0)
 
@@ -1526,7 +1073,8 @@ class SettingsAndAboutWindow(Gtk.Window):
 
         # "Copy & Arm (10s)" CTA Button
         raw_text = item.get("text", "")
-        btn_arm = Gtk.Button(label="⚡ Copy & Arm (10s)")
+        cd = int(self.config_data.get("safety_countdown_seconds", 10))
+        btn_arm = Gtk.Button(label=f"Copy & Arm ({cd}s)")
         btn_arm.get_style_context().add_class("btn-arm-action")
         btn_arm.connect("clicked", lambda w, it=item: self._on_copy_and_arm(w, it))
         meta_row.pack_end(btn_arm, False, False, 0)
@@ -1622,7 +1170,7 @@ class SettingsAndAboutWindow(Gtk.Window):
                 if self._hud_countdown_stop.is_set():
                     return
                 # Update button label on GTK main thread
-                GLib.idle_add(button.set_label, f"✓ Armed ({sec}s)")
+                GLib.idle_add(button.set_label, f"Armed ({sec}s)")
 
                 # Update bottom HUD stdin with pasted countdown
                 if self._hud_subproc and self._hud_subproc.poll() is None and self._hud_subproc.stdin:
@@ -1688,9 +1236,17 @@ class SettingsAndAboutWindow(Gtk.Window):
         hero_card.get_style_context().add_class("history-card")
         content.pack_start(hero_card, False, False, 0)
 
-        self.about_hero_lbl = Gtk.Label()
-        self.about_hero_lbl.set_xalign(0.0)
-        hero_card.pack_start(self.about_hero_lbl, False, False, 0)
+        hero_title = Gtk.Label(label="Free Antigravity Voice Dictation")
+        hero_title.get_style_context().add_class("about-hero-title")
+        hero_title.set_line_wrap(True)
+        hero_title.set_xalign(0.0)
+        hero_card.pack_start(hero_title, False, False, 0)
+
+        hero_sub = Gtk.Label(label="Talk faster than you type. Free, lightweight dictation for everyday PCs.")
+        hero_sub.get_style_context().add_class("about-hero-sub")
+        hero_sub.set_line_wrap(True)
+        hero_sub.set_xalign(0.0)
+        hero_card.pack_start(hero_sub, False, False, 0)
 
         # 2. Section Header: HOW IT WORKS
         h_arch = Gtk.Label(label="WHY IT FEELS EASY")
@@ -1712,7 +1268,7 @@ class SettingsAndAboutWindow(Gtk.Window):
 
         for title, desc in features:
             item_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-            lbl_title = Gtk.Label(label=f"• {title}")
+            lbl_title = Gtk.Label(label=title)
             lbl_title.get_style_context().add_class("about-item-title")
             lbl_title.set_xalign(0.0)
             item_box.pack_start(lbl_title, False, False, 0)
@@ -1721,7 +1277,7 @@ class SettingsAndAboutWindow(Gtk.Window):
             lbl_desc.get_style_context().add_class("about-item-desc")
             lbl_desc.set_line_wrap(True)
             lbl_desc.set_xalign(0.0)
-            lbl_desc.set_margin_start(12)
+            lbl_desc.set_margin_start(0)
             item_box.pack_start(lbl_desc, False, False, 0)
 
             arch_card.pack_start(item_box, False, False, 2)
@@ -1751,7 +1307,8 @@ class SettingsAndAboutWindow(Gtk.Window):
             row.get_style_context().add_class("settings-row")
 
             lbl_combo = Gtk.Label(label=key_combo)
-            lbl_combo.get_style_context().add_class("badge-timestamp")
+            lbl_combo.get_style_context().add_class("keycap-badge")
+            lbl_combo.set_xalign(0.0)
             lbl_combo.set_valign(Gtk.Align.CENTER)
             row.pack_start(lbl_combo, False, False, 0)
 
@@ -1763,6 +1320,7 @@ class SettingsAndAboutWindow(Gtk.Window):
 
             d_lbl = Gtk.Label(label=desc)
             d_lbl.get_style_context().add_class("shortcut-desc")
+            d_lbl.set_line_wrap(True)
             d_lbl.set_xalign(0.0)
             text_vbox.pack_start(d_lbl, False, False, 0)
 
@@ -1779,7 +1337,7 @@ class SettingsAndAboutWindow(Gtk.Window):
 
         meta_box.pack_start(Gtk.Box(), True, True, 0)
 
-        daemon_lbl = Gtk.Label(label="Service: antigravity_voice.service (Active)")
+        daemon_lbl = Gtk.Label(label=_get_service_status_label())
         daemon_lbl.get_style_context().add_class("meta-footer-lbl")
         meta_box.pack_end(daemon_lbl, False, False, 0)
 

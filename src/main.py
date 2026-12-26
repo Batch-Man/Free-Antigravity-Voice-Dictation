@@ -378,7 +378,7 @@ def show_hud(mode_text="Right Alt to Finish") -> Optional[subprocess.Popen]:
     cfg = load_config()
     is_rt = bool(cfg.get("enable_realtime_typing", False))
     embedded_mode = adapter.is_embedded_cli_active()
-    is_dim = False if embedded_mode else bool(cfg.get("enable_cinematic_dimming", True))
+    is_dim = False
 
     # If HUD is already active (e.g. docked on taskbar), set dim mode BEFORE start: to prevent black flash
     if hud_process and hud_process.poll() is None and hud_process.stdin:
@@ -1729,11 +1729,22 @@ def stop_universal_dictation(saved_volume=None, origin_window=None) -> bool:
                 _clipboard_restore_stop_event.clear()
                 anim_idx = get_next_anim_idx()
 
+                live_cfg = load_config()
+                show_wpm = bool(live_cfg.get("enable_wpm_achievement", True))
+                countdown_secs = max(1, min(30, int(live_cfg.get("safety_countdown_seconds", 10))))
+
                 def _restore_clipboard(old_text, wpm_val, delta_val, avg_val, wc_val, anim):
-                    for sec in range(5, 0, -1):
+                    for sec in range(countdown_secs, 0, -1):
                         if _clipboard_restore_stop_event.is_set():
                             return
-                        update_hud_pasted(sec, wpm=wpm_val, delta=delta_val, avg_wpm=avg_val, word_count=wc_val, anim_idx=anim)
+                        update_hud_pasted(
+                            sec,
+                            wpm=wpm_val if show_wpm else 0,
+                            delta=delta_val if show_wpm else 0,
+                            avg_wpm=avg_val if show_wpm else 0,
+                            word_count=wc_val,
+                            anim_idx=anim,
+                        )
                         time.sleep(1.0)
 
                     if _clipboard_restore_stop_event.is_set():

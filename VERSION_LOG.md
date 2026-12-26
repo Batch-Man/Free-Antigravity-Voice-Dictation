@@ -1,5 +1,13 @@
 # Version Log
 
+Date-based versioning (`YYYY-MM-DD.N`) per `Project_Protocol.md`.
+
+## 2026-12-26.1 — Cleaned Settings, HUD-Matched UI/UX & Auto-Install Prompt
+- Removed obsolete/dead config keys (`target_mode`, `cli_window_title_regex`, `enable_animations`, `enable_cinematic_dimming`, `dimmer_opacity_percent`, `export_to_obsidian`, `prompts_file_obsidian`, `export_to_desktop`, `prompts_file_desktop`, `DEVTOOLS_PORT_FILE`) and synced `config/config.example.json`.
+- Removed the dead Screen Dimming radio/slider from Settings; made `main.py` honor `safety_countdown_seconds` and `enable_wpm_achievement` live.
+- Rebuilt `src/settings_gui.py` CSS with one shared `CSS_BASE` + HUD-matched dark/light token sets, readable typography (`22/14/13/12px`), WCAG AA contrast, proper Linux/Windows window controls, live service status check, and clean emoji-free chrome.
+- Updated `install.py` to detect `agy` and prompt Yes/No before installing (without editing `~/.bashrc`), refreshed `README.md`, added `.github/ISSUE_TEMPLATE/`, `CONTRIBUTING.md`, and `SECURITY.md`.
+
 ## v2.0.0 — Embedded Headless Engine & Polish
 **Before (v1.x):** Switched workspaces via `wmctrl -s` to a visible fullscreen terminal, flashed a 954-line fullscreen black dimmer, sent `F5` via `xdotool --clearmodifiers` (risking stuck `Ctrl`/`Shift`), polled text via AT-SPI (`425-1381 ms` cold), and printed boxes for Hindi/Punjabi.
 

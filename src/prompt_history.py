@@ -20,20 +20,12 @@ try:
         STATE_JSON_PATH,
         TELEMETRY_JSON_PATH,
         PROMPTS_FILE,
-        EXPORT_TO_OBSIDIAN,
-        PROMPTS_FILE_OBSIDIAN,
-        EXPORT_TO_DESKTOP,
-        PROMPTS_FILE_DESKTOP
     )
 except ImportError:
     USER_CONFIG_DIR = os.path.expanduser("~/.config/antigravity_voice")
     STATE_JSON_PATH = os.path.join(USER_CONFIG_DIR, "prompts.json")
     TELEMETRY_JSON_PATH = os.path.join(USER_CONFIG_DIR, "telemetry.json")
     PROMPTS_FILE = os.path.join(USER_CONFIG_DIR, "recent_prompts.txt")
-    EXPORT_TO_OBSIDIAN = False
-    PROMPTS_FILE_OBSIDIAN = ""
-    EXPORT_TO_DESKTOP = False
-    PROMPTS_FILE_DESKTOP = ""
 
 # Legacy fallback migration
 LEGACY_STATE_JSON = os.path.expanduser("~/.config/antigravity_voice_prompts.json")
@@ -49,8 +41,8 @@ class PromptHistoryManager:
     ):
         self.max_prompts = max_prompts
         self.prompts_file = prompts_file or PROMPTS_FILE
-        self.obsidian_path = obsidian_path or (PROMPTS_FILE_OBSIDIAN if EXPORT_TO_OBSIDIAN else None)
-        self.desktop_path = desktop_path or (PROMPTS_FILE_DESKTOP if EXPORT_TO_DESKTOP else None)
+        self.obsidian_path = obsidian_path
+        self.desktop_path = desktop_path
         self.state_file = STATE_JSON_PATH
         self.telemetry_file = TELEMETRY_JSON_PATH
 

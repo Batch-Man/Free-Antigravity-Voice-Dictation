@@ -366,19 +366,9 @@ class WhisperFlowHud:
         self.win.connect("realize", lambda w: self._update_input_shape())
         self._update_input_shape()
 
-        # Cinematic Screen Dimmer Focus & Elemental Themes
-        if self._force_no_dim:
-            self.enable_dimming = False
-        else:
-            try:
-                from config import ENABLE_CINEMATIC_DIMMING, DIMMER_OPACITY_PERCENT
-                self.enable_dimming = bool(ENABLE_CINEMATIC_DIMMING)
-                self.dimmer_opacity = float(DIMMER_OPACITY_PERCENT) / 100.0
-            except Exception:
-                self.enable_dimming = True
-                self.dimmer_opacity = 0.98
-        if not hasattr(self, "dimmer_opacity"):
-            self.dimmer_opacity = 0.98
+        # Dimmer overlay is retired (no-op stub kept for interface compatibility)
+        self.enable_dimming = False
+        self.dimmer_opacity = 0.0
 
         self.element_theme = "water"
         self.air_angle = 0.0
