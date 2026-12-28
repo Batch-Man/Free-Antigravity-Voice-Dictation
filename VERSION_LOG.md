@@ -2,6 +2,10 @@
 
 4-part date-based versioning (`YYYY.MM.DD.N`) per `Project_Protocol.md`.
 
+## 2026.12.28.1 — Clipboard Restore & Copy-Safety Fix
+- Fixed nested-scope global bug where `_saved_previous_clipboard_text = None` inside `_restore_clipboard()` / `_restore_clipboard_recall()` never cleared the module-level variable, causing stale clipboard overwrites minutes later on the next `Right Alt` press.
+- Added unified `_restore_saved_clipboard()` that clears globals immediately, restores even empty clipboards cleanly, and **skips restoring if you copied something new** during the countdown.
+
 ## 2026.12.26.13 — Double-Escape CLI Prompt Clear Fix
 - Added shared `_force_clear_cli_prompt()` using verified **double-Escape** in Antigravity CLI so pressing `Escape` during dictation (or live-typing stop / fresh start) cleanly wipes single- and multi-line leftover text instead of leaking into the next session.
 - Keeps single `clear_terminal_prompt()` only as a last-resort fallback if text still remains after 3 verified Escape passes.

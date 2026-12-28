@@ -75,6 +75,7 @@ _error_dismiss_thread: Optional[threading.Thread] = None
 _close_live_stop_event = threading.Event()
 _close_note_stop_event = threading.Event()
 _saved_previous_clipboard_text: Optional[str] = None
+_saved_dictated_clipboard_text: Optional[str] = None
 _lock_socket = None
 _prompt_active_lock = threading.Lock()
 _hud_lock = threading.Lock()
@@ -782,17 +783,31 @@ def robust_start_recording(max_attempts: int = 2, probe_timeout: float = 2.0, mo
 
     return False
 
+def _restore_saved_clipboard(reason: str = "timer") -> None:
+    """Restores the previous clipboard once, ONLY if the user hasn't copied something new."""
+    global _saved_previous_clipboard_text, _saved_dictated_clipboard_text
+    old_text = _saved_previous_clipboard_text
+    expected_text = _saved_dictated_clipboard_text
+    _saved_previous_clipboard_text = None
+    _saved_dictated_clipboard_text = None
+    if old_text is None:
+        return
+    try:
+        if expected_text is not None:
+            current_clip = adapter.get_clipboard_text()
+            if current_clip != expected_text:
+                print(f"[Clipboard] Skipping restore ({reason}): user copied new content.", flush=True)
+                return
+        adapter.copy_to_clipboard(old_text)
+        print(f"[Clipboard] Restored previous clipboard content ({reason}).", flush=True)
+    except Exception as e:
+        print(f"[Clipboard] Restore warning ({reason}): {e}", flush=True)
+
 def cancel_clipboard_countdown():
     """Safety helper to restore any pending previous clipboard content."""
-    global _saved_previous_clipboard_text, _error_dismiss_stop_event
+    global _error_dismiss_stop_event
     _error_dismiss_stop_event.set()
-    if _saved_previous_clipboard_text is not None:
-        try:
-            adapter.copy_to_clipboard(_saved_previous_clipboard_text)
-            print("[Voice Trigger] Restored previous clipboard content.", flush=True)
-        except Exception:
-            pass
-        _saved_previous_clipboard_text = None
+    _restore_saved_clipboard(reason="cancelled")
 
 def start_cli_dictation() -> bool:
     global _consecutive_initiation_failures, _turn_start_time, _speech_start_time, _speech_last_active_time, _active_speaking_seconds, _last_poll_time, _frozen_turn_duration, _recording_start_time
@@ -1736,8 +1751,9 @@ def stop_universal_dictation(saved_volume=None, origin_window=None) -> bool:
                 telem = prompt_history.record_telemetry(turn_wpm, word_count)
                 delta_wpm, avg_wpm = telem[0], telem[1]
 
-                global _clipboard_restore_stop_event, _clipboard_restore_thread, _saved_previous_clipboard_text
+                global _clipboard_restore_stop_event, _clipboard_restore_thread, _saved_previous_clipboard_text, _saved_dictated_clipboard_text
                 _saved_previous_clipboard_text = prev_clipboard
+                _saved_dictated_clipboard_text = transcribed_text
                 _clipboard_restore_stop_event.clear()
                 anim_idx = get_next_anim_idx()
 
@@ -1745,7 +1761,7 @@ def stop_universal_dictation(saved_volume=None, origin_window=None) -> bool:
                 show_wpm = bool(live_cfg.get("enable_wpm_achievement", True))
                 countdown_secs = max(1, min(30, int(live_cfg.get("safety_countdown_seconds", 10))))
 
-                def _restore_clipboard(old_text, wpm_val, delta_val, avg_val, wc_val, anim):
+                def _restore_clipboard(wpm_val, delta_val, avg_val, wc_val, anim):
                     for sec in range(countdown_secs, 0, -1):
                         if _clipboard_restore_stop_event.is_set():
                             return
@@ -1762,17 +1778,12 @@ def stop_universal_dictation(saved_volume=None, origin_window=None) -> bool:
                     if _clipboard_restore_stop_event.is_set():
                         return
 
-                    if old_text:
-                        try:
-                            adapter.copy_to_clipboard(old_text)
-                        except Exception:
-                            pass
-                    _saved_previous_clipboard_text = None
+                    _restore_saved_clipboard(reason="10s timer")
                     close_hud()
 
                 _clipboard_restore_thread = threading.Thread(
                     target=_restore_clipboard,
-                    args=(prev_clipboard, turn_wpm, delta_wpm, avg_wpm, word_count, anim_idx),
+                    args=(turn_wpm, delta_wpm, avg_wpm, word_count, anim_idx),
                     daemon=True
                 )
                 _clipboard_restore_thread.start()
@@ -1941,12 +1952,13 @@ def trigger_quick_recall():
     show_hud(mode_text="Pasted")
     update_hud_mic(adapter.get_active_microphone_name())
 
-    global _clipboard_restore_stop_event, _clipboard_restore_thread, _saved_previous_clipboard_text
+    global _clipboard_restore_stop_event, _clipboard_restore_thread, _saved_previous_clipboard_text, _saved_dictated_clipboard_text
     _saved_previous_clipboard_text = prev_clipboard
+    _saved_dictated_clipboard_text = chosen_text
     _clipboard_restore_stop_event.clear()
     anim_idx = get_next_anim_idx()
 
-    def _restore_clipboard_recall(old_text, wc_val, anim):
+    def _restore_clipboard_recall(wc_val, anim):
         for sec in range(10, 0, -1):
             if _clipboard_restore_stop_event.is_set():
                 print("[Quick Recall] Clipboard countdown interrupted.", flush=True)
@@ -1957,18 +1969,12 @@ def trigger_quick_recall():
         if _clipboard_restore_stop_event.is_set():
             return
 
-        if old_text:
-            try:
-                adapter.copy_to_clipboard(old_text)
-                print("[Quick Recall] Seamlessly restored previous user clipboard buffer.", flush=True)
-            except Exception:
-                pass
-        _saved_previous_clipboard_text = None
+        _restore_saved_clipboard(reason="quick recall timer")
         close_hud()
 
     _clipboard_restore_thread = threading.Thread(
         target=_restore_clipboard_recall,
-        args=(prev_clipboard, word_count, anim_idx),
+        args=(word_count, anim_idx),
         daemon=True
     )
     _clipboard_restore_thread.start()
