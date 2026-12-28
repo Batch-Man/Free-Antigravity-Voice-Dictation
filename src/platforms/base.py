@@ -86,6 +86,17 @@ class PlatformAdapter(ABC):
     def copy_to_clipboard(self, text: str) -> None:
         pass
 
+    def snapshot_clipboard(self):
+        """Captures current clipboard (text or binary) for safe later restoration."""
+        if hasattr(self, "get_clipboard_text"):
+            return ("text", self.get_clipboard_text())
+        return None
+
+    def restore_clipboard(self, snapshot) -> None:
+        """Restores a snapshot previously returned by snapshot_clipboard()."""
+        if snapshot and snapshot[0] == "text":
+            self.copy_to_clipboard(snapshot[1])
+
     def paste_clipboard(self) -> None:
         pass
 

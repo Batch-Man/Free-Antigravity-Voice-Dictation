@@ -2,6 +2,10 @@
 
 4-part date-based versioning (`YYYY.MM.DD.N`) per `Project_Protocol.md`.
 
+## 2026.12.28.2 — Binary/Image Clipboard Restore & Configurable Countdown
+- Added `snapshot_clipboard()` / `restore_clipboard()` in `platforms/base.py` and `platforms/linux.py` (`xclip -t TARGETS`) to preserve **images and non-text MIME items** (`image/png`, `image/jpeg`, `image/webp`, `image/gif`, `image/bmp`, `text/uri-list`, file URIs, raw bytes up to 25 MB).
+- Updated **Quick Recall** and restore log labels to follow the user's configured `safety_countdown_seconds` instead of hardcoded `10s`.
+
 ## 2026.12.28.1 — Clipboard Restore & Copy-Safety Fix
 - Fixed nested-scope global bug where `_saved_previous_clipboard_text = None` inside `_restore_clipboard()` / `_restore_clipboard_recall()` never cleared the module-level variable, causing stale clipboard overwrites minutes later on the next `Right Alt` press.
 - Added unified `_restore_saved_clipboard()` that clears globals immediately, restores even empty clipboards cleanly, and **skips restoring if you copied something new** during the countdown.

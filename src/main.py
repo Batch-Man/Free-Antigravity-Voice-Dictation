@@ -74,7 +74,7 @@ _error_dismiss_stop_event = threading.Event()
 _error_dismiss_thread: Optional[threading.Thread] = None
 _close_live_stop_event = threading.Event()
 _close_note_stop_event = threading.Event()
-_saved_previous_clipboard_text: Optional[str] = None
+_saved_previous_clipboard = None
 _saved_dictated_clipboard_text: Optional[str] = None
 _lock_socket = None
 _prompt_active_lock = threading.Lock()
@@ -784,13 +784,13 @@ def robust_start_recording(max_attempts: int = 2, probe_timeout: float = 2.0, mo
     return False
 
 def _restore_saved_clipboard(reason: str = "timer") -> None:
-    """Restores the previous clipboard once, ONLY if the user hasn't copied something new."""
-    global _saved_previous_clipboard_text, _saved_dictated_clipboard_text
-    old_text = _saved_previous_clipboard_text
+    """Restores the previous clipboard (text or binary/image) once, ONLY if the user hasn't copied something new."""
+    global _saved_previous_clipboard, _saved_dictated_clipboard_text
+    snapshot = _saved_previous_clipboard
     expected_text = _saved_dictated_clipboard_text
-    _saved_previous_clipboard_text = None
+    _saved_previous_clipboard = None
     _saved_dictated_clipboard_text = None
-    if old_text is None:
+    if snapshot is None:
         return
     try:
         if expected_text is not None:
@@ -798,8 +798,9 @@ def _restore_saved_clipboard(reason: str = "timer") -> None:
             if current_clip != expected_text:
                 print(f"[Clipboard] Skipping restore ({reason}): user copied new content.", flush=True)
                 return
-        adapter.copy_to_clipboard(old_text)
-        print(f"[Clipboard] Restored previous clipboard content ({reason}).", flush=True)
+        adapter.restore_clipboard(snapshot)
+        kind = snapshot[1] if snapshot[0] == "binary" else "text"
+        print(f"[Clipboard] Restored previous clipboard ({kind}, {reason}).", flush=True)
     except Exception as e:
         print(f"[Clipboard] Restore warning ({reason}): {e}", flush=True)
 
@@ -1659,13 +1660,13 @@ def stop_universal_dictation(saved_volume=None, origin_window=None) -> bool:
 
         update_hud_progress(0.88, "Finalizing...")
 
-        # 5. Backup previous clipboard content & copy full text to clipboard (safety buffer)
-        prev_clipboard = ""
+        # 5. Backup previous clipboard content (text or binary/image) & copy full text to clipboard
+        prev_clipboard = None
         if transcribed_text:
             try:
-                prev_clipboard = adapter.get_clipboard_text()
+                prev_clipboard = adapter.snapshot_clipboard()
             except Exception:
-                prev_clipboard = ""
+                prev_clipboard = None
             adapter.copy_to_clipboard(transcribed_text)
             time.sleep(0.04)
 
@@ -1751,8 +1752,8 @@ def stop_universal_dictation(saved_volume=None, origin_window=None) -> bool:
                 telem = prompt_history.record_telemetry(turn_wpm, word_count)
                 delta_wpm, avg_wpm = telem[0], telem[1]
 
-                global _clipboard_restore_stop_event, _clipboard_restore_thread, _saved_previous_clipboard_text, _saved_dictated_clipboard_text
-                _saved_previous_clipboard_text = prev_clipboard
+                global _clipboard_restore_stop_event, _clipboard_restore_thread, _saved_previous_clipboard, _saved_dictated_clipboard_text
+                _saved_previous_clipboard = prev_clipboard
                 _saved_dictated_clipboard_text = transcribed_text
                 _clipboard_restore_stop_event.clear()
                 anim_idx = get_next_anim_idx()
@@ -1778,7 +1779,7 @@ def stop_universal_dictation(saved_volume=None, origin_window=None) -> bool:
                     if _clipboard_restore_stop_event.is_set():
                         return
 
-                    _restore_saved_clipboard(reason="10s timer")
+                    _restore_saved_clipboard(reason=f"{countdown_secs}s timer")
                     close_hud()
 
                 _clipboard_restore_thread = threading.Thread(
@@ -1931,12 +1932,12 @@ def trigger_quick_recall():
 
     print(f"[Quick Recall] Selected prompt ({len(chosen_text)} chars). Pasting into target window...", flush=True)
 
-    # 1. Backup previous clipboard
-    prev_clipboard = ""
+    # 1. Backup previous clipboard (text or binary/image)
+    prev_clipboard = None
     try:
-        prev_clipboard = adapter.get_clipboard_text()
+        prev_clipboard = adapter.snapshot_clipboard()
     except Exception:
-        prev_clipboard = ""
+        prev_clipboard = None
 
     adapter.copy_to_clipboard(chosen_text)
     time.sleep(0.04)
@@ -1947,19 +1948,22 @@ def trigger_quick_recall():
     # 3. Audio feedback
     play_sound("4_pasted_done")
 
-    # 4. Show HUD pasted docked on taskbar with 10-second countdown and restore clipboard
+    # 4. Show HUD pasted docked on taskbar with configured countdown and restore clipboard
     word_count = len(chosen_text.split())
     show_hud(mode_text="Pasted")
     update_hud_mic(adapter.get_active_microphone_name())
 
-    global _clipboard_restore_stop_event, _clipboard_restore_thread, _saved_previous_clipboard_text, _saved_dictated_clipboard_text
-    _saved_previous_clipboard_text = prev_clipboard
+    live_cfg = load_config()
+    countdown_secs = max(1, min(30, int(live_cfg.get("safety_countdown_seconds", 10))))
+
+    global _clipboard_restore_stop_event, _clipboard_restore_thread, _saved_previous_clipboard, _saved_dictated_clipboard_text
+    _saved_previous_clipboard = prev_clipboard
     _saved_dictated_clipboard_text = chosen_text
     _clipboard_restore_stop_event.clear()
     anim_idx = get_next_anim_idx()
 
     def _restore_clipboard_recall(wc_val, anim):
-        for sec in range(10, 0, -1):
+        for sec in range(countdown_secs, 0, -1):
             if _clipboard_restore_stop_event.is_set():
                 print("[Quick Recall] Clipboard countdown interrupted.", flush=True)
                 return
@@ -1969,7 +1973,7 @@ def trigger_quick_recall():
         if _clipboard_restore_stop_event.is_set():
             return
 
-        _restore_saved_clipboard(reason="quick recall timer")
+        _restore_saved_clipboard(reason=f"quick recall {countdown_secs}s timer")
         close_hud()
 
     _clipboard_restore_thread = threading.Thread(

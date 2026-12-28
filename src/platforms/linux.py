@@ -826,6 +826,57 @@ class LinuxAdapter(PlatformAdapter):
             except Exception:
                 pass
 
+    def snapshot_clipboard(self):
+        """Captures current X11 clipboard including non-text MIME items (images, files)."""
+        max_bytes = 25 * 1024 * 1024
+        binary_targets = (
+            "image/png",
+            "image/jpeg",
+            "image/webp",
+            "image/gif",
+            "image/bmp",
+            "text/uri-list",
+            "x-special/gnome-copied-files",
+            "application/octet-stream",
+        )
+        try:
+            t_proc = subprocess.run(
+                ["xclip", "-selection", "clipboard", "-o", "-t", "TARGETS"],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                timeout=0.6,
+            )
+            if t_proc.returncode == 0 and t_proc.stdout:
+                available = {line.strip() for line in t_proc.stdout.decode("utf-8", errors="ignore").splitlines()}
+                for mime in binary_targets:
+                    if mime in available:
+                        d_proc = subprocess.run(
+                            ["xclip", "-selection", "clipboard", "-o", "-t", mime],
+                            stdout=subprocess.PIPE,
+                            stderr=subprocess.DEVNULL,
+                            timeout=1.5,
+                        )
+                        if d_proc.returncode == 0 and d_proc.stdout and len(d_proc.stdout) <= max_bytes:
+                            return ("binary", mime, d_proc.stdout)
+        except Exception:
+            pass
+        return ("text", self.get_clipboard_text())
+
+    def restore_clipboard(self, snapshot) -> None:
+        """Restores a text or binary X11 clipboard snapshot."""
+        if not snapshot:
+            return
+        if snapshot[0] == "binary":
+            _, mime, data = snapshot
+            try:
+                p = subprocess.Popen(["xclip", "-selection", "clipboard", "-i", "-t", mime], stdin=subprocess.PIPE)
+                p.communicate(input=data, timeout=2.0)
+                return
+            except Exception:
+                return
+        if snapshot[0] == "text":
+            self.copy_to_clipboard(snapshot[1])
+
     def paste_clipboard(self) -> None:
         """Sends clean Ctrl+V via atomic XTest (zero stuck Control_L/Shift_L)."""
         self._injector.send_sequence([("v", ("Control_L",))], wait_mods=True)
