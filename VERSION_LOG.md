@@ -2,6 +2,12 @@
 
 4-part date-based versioning (`YYYY.MM.DD.N`) per `Project_Protocol.md`.
 
+## 2026.12.30.1 — True Running Mean WPM, Atomic Telemetry & Audit Fixes
+- Fixed `average_wpm` and `avg_initiation_seconds` in `src/prompt_history.py` from 50%-weighted EMA `(prev + curr) / 2` to true incremental mean (`prev + (curr - prev) / n`) tracked by `wpm_sessions` / `initiation_sessions` so the average stops whipping around after thousands of sessions.
+- Replaced duplicated non-atomic `telemetry.json` writes across `src/prompt_history.py` and `src/hud.py` branding counters with a single `flock` + temp-file + `os.replace` `update_telemetry()` helper that refuses to overwrite lifetime stats on corrupt JSON.
+- Fixed CLI-mode 7-tuple unpack bug (`src/main.py`), extracted shared `_persist_turn()` helper, captured `origin_window` before cold-starting the CLI host, guarded `_turn_start_time > 0` in `_freeze_turn_duration()`, added `SIGTERM`/`SIGINT`/`atexit` cleanup, and read live WPM achievement config in `stop_cli_dictation()`.
+- Removed dead imports (`Pango`, `time`), duplicate `self.air_*` init in `src/hud.py`, dead `shift_ctrl_combo` tracking, and fixed theme count docstring (`13`) and hardcoded prompt header count (`self.max_prompts`).
+
 ## 2026.12.28.2 — Binary/Image Clipboard Restore & Configurable Countdown
 - Added `snapshot_clipboard()` / `restore_clipboard()` in `platforms/base.py` and `platforms/linux.py` (`xclip -t TARGETS`) to preserve **images and non-text MIME items** (`image/png`, `image/jpeg`, `image/webp`, `image/gif`, `image/bmp`, `text/uri-list`, file URIs, raw bytes up to 25 MB).
 - Updated **Quick Recall** and restore log labels to follow the user's configured `safety_countdown_seconds` instead of hardcoded `10s`.

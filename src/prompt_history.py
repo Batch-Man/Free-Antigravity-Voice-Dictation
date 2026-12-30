@@ -10,10 +10,18 @@ Formatted with human-readable timestamps, horizontal dividers, and WPM stats.
 
 import os
 import json
-import time
 import shutil
+import tempfile
+import threading
 from datetime import datetime
-from typing import List, Dict, Optional
+from typing import Callable, List, Dict, Optional
+
+try:
+    import fcntl
+except ImportError:
+    fcntl = None
+
+_TELEMETRY_LOCK = threading.Lock()
 
 try:
     from config import (
@@ -91,58 +99,113 @@ class PromptHistoryManager:
         except Exception:
             pass
 
+    def update_telemetry(self, mutator: Callable[[Dict], bool]) -> Optional[Dict]:
+        """Atomically reads, mutates, and writes telemetry.json under thread + file lock.
+        Refuses to overwrite an existing non-empty file if JSON parsing fails."""
+        parent = os.path.dirname(self.telemetry_file)
+        os.makedirs(parent, exist_ok=True)
+        lock_path = self.telemetry_file + ".lock"
+        with _TELEMETRY_LOCK:
+            lock_f = None
+            try:
+                if fcntl is not None:
+                    lock_f = open(lock_path, "a+", encoding="utf-8")
+                    fcntl.flock(lock_f.fileno(), fcntl.LOCK_EX)
+
+                data: Dict = {}
+                if os.path.exists(self.telemetry_file) and os.path.getsize(self.telemetry_file) > 0:
+                    try:
+                        with open(self.telemetry_file, "r", encoding="utf-8") as f:
+                            loaded = json.load(f)
+                        if not isinstance(loaded, dict):
+                            raise ValueError("telemetry root is not a JSON object")
+                        data = loaded
+                    except Exception as e:
+                        print(f"[PromptHistory] Refusing to overwrite corrupt telemetry: {e}", flush=True)
+                        return None
+
+                should_write = bool(mutator(data))
+                if not should_write:
+                    return data
+
+                fd, tmp_path = tempfile.mkstemp(prefix=".telemetry_", suffix=".tmp", dir=parent)
+                try:
+                    with os.fdopen(fd, "w", encoding="utf-8") as f:
+                        json.dump(data, f, indent=2)
+                        f.flush()
+                        os.fsync(f.fileno())
+                    os.replace(tmp_path, self.telemetry_file)
+                except Exception:
+                    try:
+                        os.unlink(tmp_path)
+                    except Exception:
+                        pass
+                    raise
+                return data
+            except Exception as e:
+                print(f"[PromptHistory] Warning updating telemetry: {e}", flush=True)
+                return None
+            finally:
+                if lock_f is not None:
+                    try:
+                        fcntl.flock(lock_f.fileno(), fcntl.LOCK_UN)
+                        lock_f.close()
+                    except Exception:
+                        pass
+
     def record_telemetry(self, wpm: int, word_count: int) -> tuple:
         """
-        Maintains the clean running average of user's WPM.
+        Maintains the true cumulative running mean of the user's WPM:
+            new_avg = prev_avg + (wpm - prev_avg) / n
         Returns: (delta: int, new_average: int, is_new_record: bool, prev_best: int, new_best: int, 0, rank_title: str).
         """
         if wpm <= 0:
             return (0, 0, False, 0, 0, 0, "")
 
-        data = {"average_wpm": 0.0, "last_wpm": 0, "total_sessions": 0, "last_updated": ""}
-        if os.path.exists(self.telemetry_file):
-            try:
-                with open(self.telemetry_file, "r", encoding="utf-8") as f:
-                    loaded = json.load(f)
-                    if isinstance(loaded, dict):
-                        data.update(loaded)
-            except Exception:
-                pass
+        result = {"tuple": (0, 0, False, 0, 0, 0, "")}
 
-        prev_avg = float(data.get("average_wpm", 0.0))
+        def _mutate(data: Dict) -> bool:
+            prev_avg = float(data.get("average_wpm", 0.0))
+            prev_total_sessions = max(0, int(data.get("total_sessions", 0)))
+            if "wpm_sessions" in data:
+                prev_wpm_count = max(0, int(data.get("wpm_sessions", 0)))
+            elif prev_avg > 0:
+                # Seed legacy histories with existing session count so avg stabilizes immediately
+                prev_wpm_count = max(1, prev_total_sessions)
+            else:
+                prev_wpm_count = 0
 
-        if prev_avg > 0:
-            delta = int(round(wpm - prev_avg))
-            new_avg = round((prev_avg + float(wpm)) / 2.0, 1)
-        else:
-            delta = 0
-            new_avg = float(wpm)
+            if prev_avg > 0 and prev_wpm_count > 0:
+                delta = int(round(wpm - prev_avg))
+                new_wpm_count = prev_wpm_count + 1
+                new_avg = round(prev_avg + (float(wpm) - prev_avg) / new_wpm_count, 1)
+            else:
+                delta = 0
+                new_wpm_count = 1
+                new_avg = float(wpm)
 
-        total_sessions = int(data.get("total_sessions", 0)) + 1
-        prev_best = int(data.get("best_wpm", 0))
-        new_best = max(prev_best, int(wpm))
-        total_words = max(0, int(data.get("total_words", 0))) + max(0, int(word_count))
-        started_at = str(data.get("started_at", "")).strip() or (
-            _infer_file_start_date(self.telemetry_file) if os.path.exists(self.telemetry_file)
-            else datetime.now().strftime("%Y-%m-%d")
-        )
-        data["average_wpm"] = new_avg
-        data["best_wpm"] = new_best
-        data["total_words"] = total_words
-        data["started_at"] = started_at
-        data["last_wpm"] = int(wpm)
-        data["last_words"] = int(word_count)
-        data["total_sessions"] = total_sessions
-        data["last_updated"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            total_sessions = prev_total_sessions + 1
+            prev_best = int(data.get("best_wpm", 0))
+            new_best = max(prev_best, int(wpm))
+            total_words = max(0, int(data.get("total_words", 0))) + max(0, int(word_count))
+            started_at = str(data.get("started_at", "")).strip() or (
+                _infer_file_start_date(self.telemetry_file) if os.path.exists(self.telemetry_file)
+                else datetime.now().strftime("%Y-%m-%d")
+            )
+            data["average_wpm"] = new_avg
+            data["wpm_sessions"] = new_wpm_count
+            data["best_wpm"] = new_best
+            data["total_words"] = total_words
+            data["started_at"] = started_at
+            data["last_wpm"] = int(wpm)
+            data["last_words"] = int(word_count)
+            data["total_sessions"] = total_sessions
+            data["last_updated"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            result["tuple"] = (delta, int(round(new_avg)), int(wpm) > prev_best and prev_best > 0, prev_best, new_best, 0, "")
+            return True
 
-        try:
-            os.makedirs(os.path.dirname(self.telemetry_file), exist_ok=True)
-            with open(self.telemetry_file, "w", encoding="utf-8") as f:
-                json.dump(data, f, indent=2)
-        except Exception as e:
-            print(f"[PromptHistory] Warning saving telemetry: {e}", flush=True)
-
-        return (delta, int(round(new_avg)), int(wpm) > prev_best and prev_best > 0, prev_best, new_best, 0, "")
+        self.update_telemetry(_mutate)
+        return result["tuple"]
 
     def load_telemetry(self) -> Dict:
         """Returns persisted telemetry with safe defaults and computed days_active."""
@@ -183,40 +246,38 @@ class PromptHistoryManager:
     def record_initiation_time(self, duration_sec: float) -> float:
         """
         Records the duration from initiation to verified speech listening.
-        Calculates new average: (prev_average + current_duration) / 2.0.
-        Saves the single average number directly to telemetry.json on disk.
+        Uses true incremental mean: prev_avg + (duration_sec - prev_avg) / n.
         Returns: new running average initiation time in seconds.
         """
         if duration_sec <= 0.1 or duration_sec > 20.0:
             return self.get_average_initiation_time()
 
-        data = {}
-        if os.path.exists(self.telemetry_file):
-            try:
-                with open(self.telemetry_file, "r", encoding="utf-8") as f:
-                    loaded = json.load(f)
-                    if isinstance(loaded, dict):
-                        data = loaded
-            except Exception:
-                pass
+        out = {"avg": self.get_average_initiation_time()}
 
-        prev_avg = float(data.get("avg_initiation_seconds", 0.0))
-        if prev_avg < 0.2:
-            new_avg = round(float(duration_sec), 2)
-        else:
-            new_avg = round((prev_avg + float(duration_sec)) / 2.0, 2)
+        def _mutate(data: Dict) -> bool:
+            prev_avg = float(data.get("avg_initiation_seconds", 0.0))
+            if "initiation_sessions" in data:
+                prev_cnt = max(0, int(data.get("initiation_sessions", 0)))
+            elif prev_avg >= 0.2:
+                prev_cnt = min(max(1, int(data.get("total_sessions", 1))), 50)
+            else:
+                prev_cnt = 0
 
-        data["avg_initiation_seconds"] = new_avg
-        data.pop("initiation_history", None)  # Clean up legacy array
+            if prev_avg < 0.2 or prev_cnt <= 0:
+                new_cnt = 1
+                new_avg = round(float(duration_sec), 2)
+            else:
+                new_cnt = prev_cnt + 1
+                new_avg = round(prev_avg + (float(duration_sec) - prev_avg) / new_cnt, 2)
 
-        try:
-            os.makedirs(os.path.dirname(self.telemetry_file), exist_ok=True)
-            with open(self.telemetry_file, "w", encoding="utf-8") as f:
-                json.dump(data, f, indent=2)
-        except Exception as e:
-            print(f"[PromptHistory] Warning saving initiation telemetry: {e}", flush=True)
+            data["avg_initiation_seconds"] = new_avg
+            data["initiation_sessions"] = new_cnt
+            data.pop("initiation_history", None)  # Clean up legacy array
+            out["avg"] = new_avg
+            return True
 
-        return new_avg
+        self.update_telemetry(_mutate)
+        return out["avg"]
 
     def get_average_initiation_time(self) -> float:
         """Returns the single persisted average initiation time from disk (default 2.0s)."""
@@ -233,7 +294,7 @@ class PromptHistoryManager:
 
     def get_next_element_theme(self) -> str:
         """
-        Cycles through all 11 active elemental themes strictly in series (one by one)
+        Cycles through all 13 active elemental themes strictly in series (one by one)
         without repeating until the entire cycle completes, then restarts.
         Persisted to disk to maintain deterministic cycling across daemon reloads.
         """
@@ -252,28 +313,16 @@ class PromptHistoryManager:
             "singularity",
             "rain",
         ]
-        data = {}
-        if os.path.exists(self.telemetry_file):
-            try:
-                with open(self.telemetry_file, "r", encoding="utf-8") as f:
-                    loaded = json.load(f)
-                    if isinstance(loaded, dict):
-                        data = loaded
-            except Exception:
-                pass
+        chosen = {"theme": themes[0]}
 
-        current_idx = int(data.get("theme_cycle_index", 0)) % len(themes)
-        chosen_theme = themes[current_idx]
-        data["theme_cycle_index"] = (current_idx + 1) % len(themes)
+        def _mutate(data: Dict) -> bool:
+            current_idx = int(data.get("theme_cycle_index", 0)) % len(themes)
+            chosen["theme"] = themes[current_idx]
+            data["theme_cycle_index"] = (current_idx + 1) % len(themes)
+            return True
 
-        try:
-            os.makedirs(os.path.dirname(self.telemetry_file), exist_ok=True)
-            with open(self.telemetry_file, "w", encoding="utf-8") as f:
-                json.dump(data, f, indent=2)
-        except Exception:
-            pass
-
-        return chosen_theme
+        self.update_telemetry(_mutate)
+        return chosen["theme"]
 
     def load_prompts(self) -> List[Dict]:
         """Loads previous prompt entries from state JSON."""
@@ -345,9 +394,9 @@ class PromptHistoryManager:
         """Formats the list of prompts with timestamps, stats, and horizontal rules."""
         lines = [
             "================================================================================",
-            "                        RECENT VOICE PROMPTS (LAST 5)",
+            f"                        RECENT VOICE PROMPTS (LAST {self.max_prompts})",
             "================================================================================",
-            f"Auto-maintained by Antigravity Voice Dictation | Total Prompts: {len(prompts)}/5",
+            f"Auto-maintained by Antigravity Voice Dictation | Total Prompts: {len(prompts)}/{self.max_prompts}",
             ""
         ]
 

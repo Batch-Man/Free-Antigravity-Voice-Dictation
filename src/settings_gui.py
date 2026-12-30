@@ -20,7 +20,7 @@ from typing import Optional
 import gi
 gi.require_version('Gtk', '3.0')
 gi.require_version('Gdk', '3.0')
-from gi.repository import Gtk, Gdk, GLib, Pango
+from gi.repository import Gtk, Gdk, GLib
 import cairo
 
 SRC_DIR = os.path.dirname(os.path.abspath(__file__))

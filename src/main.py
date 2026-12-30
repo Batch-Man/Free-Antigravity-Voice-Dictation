@@ -28,6 +28,8 @@ import time
 from datetime import datetime
 import json
 import threading
+import atexit
+import signal
 import subprocess
 import socket
 from typing import Optional
@@ -58,7 +60,7 @@ SRC_DIR = os.path.join(PROJECT_ROOT, "src")
 
 from prompt_history import PromptHistoryManager
 
-# Respects config export_to_obsidian / export_to_desktop flags (defaults to ~/.config/antigravity_voice/recent_prompts.txt only)
+# Stores recent prompts locally in ~/.config/antigravity_voice/recent_prompts.txt
 prompt_history = PromptHistoryManager(max_prompts=MAX_SAVED_PROMPTS)
 
 from platforms import get_platform_adapter
@@ -151,8 +153,10 @@ def _freeze_turn_duration() -> float:
             _frozen_turn_duration = max(_speech_last_active_time - _speech_start_time + 0.3, 1.2)
         elif _speech_start_time:
             _frozen_turn_duration = max(now - _speech_start_time, 1.2)
-        else:
+        elif _turn_start_time > 0:
             _frozen_turn_duration = max(now - _turn_start_time, 1.2)
+        else:
+            _frozen_turn_duration = 1.2
     return _frozen_turn_duration
 
 def calculate_turn_wpm(word_count: int) -> int:
@@ -164,6 +168,23 @@ def calculate_turn_wpm(word_count: int) -> int:
     duration = _frozen_turn_duration if _frozen_turn_duration and _frozen_turn_duration > 0.5 else max(_active_speaking_seconds, 1.2)
     wpm = int(round((word_count / (duration / 60.0))))
     return max(15, min(350, wpm))
+
+def _persist_turn(text: str, wpm: int, word_count: int, log_tag: str) -> tuple:
+    """Saves recent prompt (if enabled) and records WPM telemetry atomically.
+    Returns (delta_wpm, avg_wpm)."""
+    live_cfg = load_config()
+    if bool(live_cfg.get("save_recent_prompts", SAVE_RECENT_PROMPTS)):
+        try:
+            prompt_history.save_prompt(text, wpm=wpm, word_count=word_count)
+        except Exception as e:
+            print(f"[{log_tag}] Error saving prompt history: {e}", flush=True)
+    try:
+        telem = prompt_history.record_telemetry(wpm, word_count)
+        if telem and len(telem) >= 2:
+            return (int(telem[0]), int(telem[1]))
+    except Exception as e:
+        print(f"[{log_tag}] Error recording telemetry: {e}", flush=True)
+    return (0, 0)
 
 _live_typer = None
 
@@ -1053,22 +1074,12 @@ def stop_cli_dictation(saved_volume=None) -> bool:
         w_cnt = len(transcribed_text.split())
         turn_wpm = calculate_turn_wpm(w_cnt)
 
-        if SAVE_RECENT_PROMPTS:
-            try:
-                prompt_history.save_prompt(transcribed_text, wpm=turn_wpm, word_count=w_cnt)
-            except Exception as e:
-                print(f"[CLI Voice] Error saving prompt history: {e}", flush=True)
-
-        delta_wpm, avg_wpm = 0, 0
-        try:
-            delta_wpm, avg_wpm = prompt_history.record_telemetry(turn_wpm, w_cnt)
-        except Exception as e:
-            print(f"[CLI Voice] Error recording telemetry: {e}", flush=True)
-
-        if ENABLE_WPM_ACHIEVEMENT:
+        delta_wpm, avg_wpm = _persist_turn(transcribed_text, turn_wpm, w_cnt, "CLI Voice")
+        live_cfg = load_config()
+        if bool(live_cfg.get("enable_wpm_achievement", ENABLE_WPM_ACHIEVEMENT)):
             anim_idx = get_next_anim_idx()
             update_hud_pasted(2, wpm=turn_wpm, delta=delta_wpm, avg_wpm=avg_wpm, word_count=w_cnt, anim_idx=anim_idx)
-            time.sleep(ACHIEVEMENT_DURATION_SECONDS)
+            time.sleep(float(live_cfg.get("achievement_duration_seconds", ACHIEVEMENT_DURATION_SECONDS)))
 
         close_hud()
         clear_state()
@@ -1268,6 +1279,7 @@ def _start_universal_dictation_inner(force_realtime: Optional[bool] = None, is_n
         _is_realtime_active = bool(cfg.get("enable_realtime_typing", False))
 
     print(f"[Universal Voice] [START] Initiating Universal Voice Bridge (realtime_typing={_is_realtime_active}, is_note_mode={is_note_mode})...", flush=True)
+    origin_window = adapter.get_active_window_id()
     if not adapter.find_cli_window():
         # Auto-start embedded VTE host on cold/crashed start before falling back to missing-CLI dialog
         if not adapter.ensure_cli_focused():
@@ -1275,7 +1287,8 @@ def _start_universal_dictation_inner(force_realtime: Optional[bool] = None, is_n
             handle_missing_cli()
             return False
 
-    origin_window = adapter.get_active_window_id()
+    if not origin_window:
+        origin_window = adapter.get_active_window_id()
     print(f"[Universal Voice] Active origin window: {hex(origin_window) if origin_window else 'None'}", flush=True)
 
     # 1. Instant HUD feedback
@@ -1457,15 +1470,7 @@ def stop_universal_dictation(saved_volume=None, origin_window=None) -> bool:
             if final_text:
                 word_count = len(final_text.split())
                 turn_wpm = calculate_turn_wpm(word_count)
-                if SAVE_RECENT_PROMPTS:
-                    try:
-                        prompt_history.save_prompt(final_text, wpm=turn_wpm, word_count=word_count)
-                    except Exception as e:
-                        print(f"[RealTime Stop] Error saving prompt: {e}", flush=True)
-
-                telem = prompt_history.record_telemetry(turn_wpm, word_count)
-                delta_wpm, avg_wpm = telem[0], telem[1]
-
+                delta_wpm, avg_wpm = _persist_turn(final_text, turn_wpm, word_count, "RealTime Stop")
                 play_sound("4_pasted_done")
                 update_hud_typed(3, wpm=turn_wpm, delta=delta_wpm, avg_wpm=avg_wpm, word_count=word_count)
 
@@ -1707,15 +1712,7 @@ def stop_universal_dictation(saved_volume=None, origin_window=None) -> bool:
                 print(f"[Universal Voice] Saved direct voice note to {DIRECT_NOTES_FILE} ({word_count} words).", flush=True)
                 update_hud_progress(1.00, "Note Saved!")
 
-                if SAVE_RECENT_PROMPTS:
-                    try:
-                        prompt_history.save_prompt(transcribed_text, wpm=turn_wpm, word_count=word_count)
-                    except Exception as e:
-                        print(f"[Universal Voice] Error saving prompt history: {e}", flush=True)
-
-                telem = prompt_history.record_telemetry(turn_wpm, word_count)
-                delta_wpm, avg_wpm = telem[0], telem[1]
-
+                delta_wpm, avg_wpm = _persist_turn(transcribed_text, turn_wpm, word_count, "Universal Voice")
                 play_sound("4_pasted_done")
                 update_hud_pasted(2, wpm=turn_wpm, delta=delta_wpm, avg_wpm=avg_wpm, word_count=word_count, is_note=True)
 
@@ -1743,14 +1740,7 @@ def stop_universal_dictation(saved_volume=None, origin_window=None) -> bool:
 
                 update_hud_progress(1.00, "Complete!")
 
-                if SAVE_RECENT_PROMPTS:
-                    try:
-                        prompt_history.save_prompt(transcribed_text, wpm=turn_wpm, word_count=word_count)
-                    except Exception as e:
-                        print(f"[Universal Voice] Error saving prompt history: {e}", flush=True)
-
-                telem = prompt_history.record_telemetry(turn_wpm, word_count)
-                delta_wpm, avg_wpm = telem[0], telem[1]
+                delta_wpm, avg_wpm = _persist_turn(transcribed_text, turn_wpm, word_count, "Universal Voice")
 
                 global _clipboard_restore_stop_event, _clipboard_restore_thread, _saved_previous_clipboard, _saved_dictated_clipboard_text
                 _saved_previous_clipboard = prev_clipboard
@@ -1996,6 +1986,39 @@ def run_daemon():
     if not acquire_daemon_lock():
         sys.exit(0)
 
+    _cleanup_done = False
+
+    def _daemon_cleanup():
+        nonlocal _cleanup_done
+        if _cleanup_done:
+            return
+        _cleanup_done = True
+        try:
+            close_hud(shatter=False)
+        except Exception:
+            pass
+        try:
+            clear_state(restore_audio=False)
+        except Exception:
+            pass
+        try:
+            if _lock_socket is not None:
+                _lock_socket.close()
+        except Exception:
+            pass
+
+    atexit.register(_daemon_cleanup)
+
+    def _handle_exit_signal(signum, frame):
+        _daemon_cleanup()
+        sys.exit(0)
+
+    for _sig in (signal.SIGTERM, signal.SIGINT):
+        try:
+            signal.signal(_sig, _handle_exit_signal)
+        except Exception:
+            pass
+
     print("[Daemon] Starting Antigravity Voice background keyboard listener...", flush=True)
 
     # Pre-warm embedded VTE CLI host (or legacy window/AT-SPI cache) in background
@@ -2020,7 +2043,6 @@ def run_daemon():
     shift_down = False
 
     ctrl_alt_combo = False
-    shift_ctrl_combo = False
     shift_alt_combo = False
     super_alt_combo = False
     super_down = False
@@ -2203,7 +2225,7 @@ def run_daemon():
 
     def on_press(key):
         nonlocal ctrl_down, alt_down, shift_down, super_down
-        nonlocal ctrl_alt_combo, shift_ctrl_combo, shift_alt_combo, super_alt_combo, combo_cancelled
+        nonlocal ctrl_alt_combo, shift_alt_combo, super_alt_combo, combo_cancelled
         nonlocal alt_r_pressed_alone
 
         # Ignore synthetic XTest modifier press events emitted by our own chords
@@ -2262,8 +2284,6 @@ def run_daemon():
                     alt_r_pressed_alone = False
 
         # Track active combinations independently
-        if shift_down and ctrl_down:
-            shift_ctrl_combo = True
         if ctrl_down and alt_down:
             ctrl_alt_combo = True
         if shift_down and alt_down:
@@ -2273,7 +2293,7 @@ def run_daemon():
 
     def on_release(key):
         nonlocal ctrl_down, alt_down, shift_down, super_down
-        nonlocal ctrl_alt_combo, shift_ctrl_combo, shift_alt_combo, super_alt_combo, combo_cancelled
+        nonlocal ctrl_alt_combo, shift_alt_combo, super_alt_combo, combo_cancelled
         nonlocal alt_r_pressed_alone, last_trigger_time
 
         try:
@@ -2331,7 +2351,6 @@ def run_daemon():
                         super_alt_combo = False
                     elif is_any_shift(key):
                         shift_down = False
-                        shift_ctrl_combo = False
                         shift_alt_combo = False
                     elif is_any_ctrl(key):
                         ctrl_down = False
@@ -2357,7 +2376,6 @@ def run_daemon():
 
             elif is_any_shift(key):
                 shift_down = False
-                shift_ctrl_combo = False
                 if shift_alt_combo:
                     shift_alt_combo = False
                     if not combo_cancelled and now - last_trigger_time >= DEBOUNCE_RIGHT_ALT_SECONDS:
@@ -2371,7 +2389,6 @@ def run_daemon():
 
             elif is_any_ctrl(key):
                 ctrl_down = False
-                shift_ctrl_combo = False
                 if ctrl_alt_combo:
                     ctrl_alt_combo = False
                     if not combo_cancelled and now - last_trigger_time >= DEBOUNCE_RIGHT_ALT_SECONDS:

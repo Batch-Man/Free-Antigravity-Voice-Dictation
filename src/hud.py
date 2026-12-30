@@ -394,11 +394,6 @@ class WhisperFlowHud:
         except Exception:
             self.expected_init_duration = 2.0
 
-        # Dynamic Air Element Buffeting Tilt & Displacement
-        self.air_angle = 0.0
-        self.air_y_offset = 0.0
-        self.air_x_offset = 0.0
-
         # 55 FPS animation loop (18ms)
         self._mic_monitor = MicLevelMonitor()
         self._tick_count = 0
@@ -1293,55 +1288,48 @@ class WhisperFlowHud:
         return os.path.join(os.path.expanduser("~/.config/antigravity_voice"), "telemetry.json")
 
     def _schedule_branding_for_session(self, increment: bool = True):
-        """Persists branding cooldown across HUD spawns so occasional morphs actually trigger."""
-        import json, random
-        path = self._branding_telemetry_path()
-        data = {}
+        """Persists branding cooldown atomically across HUD spawns so occasional morphs trigger safely."""
+        import random
+        state = {"cnt": 0, "cooldown": 5}
+
+        def _mutate(data: dict) -> bool:
+            cnt = int(data.get("branding_since_last", 0))
+            cooldown = int(data.get("branding_cooldown", 5))
+            if increment:
+                cnt += 1
+                data["branding_since_last"] = cnt
+                data["branding_cooldown"] = cooldown
+            state["cnt"] = cnt
+            state["cooldown"] = cooldown
+            return increment
+
         try:
-            if os.path.exists(path):
-                with open(path, "r", encoding="utf-8") as f:
-                    loaded = json.load(f)
-                    if isinstance(loaded, dict):
-                        data = loaded
+            from prompt_history import prompt_history
+            if increment:
+                prompt_history.update_telemetry(_mutate)
+            else:
+                _mutate(prompt_history.load_telemetry())
         except Exception:
             pass
-        cnt = int(data.get("branding_since_last", 0))
-        cooldown = int(data.get("branding_cooldown", 5))
-        if increment:
-            cnt += 1
-            data["branding_since_last"] = cnt
-            data["branding_cooldown"] = cooldown
-            try:
-                os.makedirs(os.path.dirname(path), exist_ok=True)
-                with open(path, "w", encoding="utf-8") as f:
-                    json.dump(data, f, indent=2)
-            except Exception:
-                pass
-        self.sessions_since_last_branding = cnt
-        self.branding_cooldown = cooldown
+
+        self.sessions_since_last_branding = state["cnt"]
+        self.branding_cooldown = state["cooldown"]
         self.branding_triggered_this_session = False
         self.branding_target_time = None
-        if cnt >= cooldown and random.random() < 0.35:
+        if state["cnt"] >= state["cooldown"] and random.random() < 0.35:
             self.branding_target_time = random.uniform(7.5, 13.0)
 
     def _reset_branding_counter(self):
-        import json, random
-        path = self._branding_telemetry_path()
-        data = {}
+        import random
+
+        def _mutate(data: dict) -> bool:
+            data["branding_since_last"] = 0
+            data["branding_cooldown"] = random.randint(6, 11)
+            return True
+
         try:
-            if os.path.exists(path):
-                with open(path, "r", encoding="utf-8") as f:
-                    loaded = json.load(f)
-                    if isinstance(loaded, dict):
-                        data = loaded
-        except Exception:
-            pass
-        data["branding_since_last"] = 0
-        data["branding_cooldown"] = random.randint(6, 11)
-        try:
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, "w", encoding="utf-8") as f:
-                json.dump(data, f, indent=2)
+            from prompt_history import prompt_history
+            prompt_history.update_telemetry(_mutate)
         except Exception:
             pass
         self.sessions_since_last_branding = 0
